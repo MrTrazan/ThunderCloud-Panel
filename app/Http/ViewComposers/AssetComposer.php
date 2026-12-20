@@ -31,7 +31,7 @@ class AssetComposer
                 'enabled' => config('recaptcha.enabled', false),
                 'siteKey' => config('recaptcha.website_key') ?? '',
             ],
-            'hyperPrefs' => HyperThemeDefaults::safeRead($this->settings),
+            'hyperPrefs' => HyperThemeDefaults::publicPrefs($this->settings),
         ]);
     }
 }

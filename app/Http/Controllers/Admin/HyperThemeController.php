@@ -39,6 +39,7 @@ class HyperThemeController extends Controller
             'prefs' => HyperThemeDefaults::safeRead($this->settings),
             'catalog' => HyperAddonCatalog::all(),
             'categories' => HyperAddonCatalog::categories(),
+            'configSchemas' => HyperAddonCatalog::configSchemas(),
             'siteName' => config('app.name', 'ThunderCloud'),
         ]);
     }

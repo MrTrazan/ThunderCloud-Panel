@@ -1,9 +1,3 @@
-/* ==========================================================================
-   Hyper V1 Theme System (100% matched to Lv0k_uVD9rQ Showcase)
-   Neutral stone-obsidian surfaces + 17 exact Tailwind-500 presets +
-   animated Aurora Effect / Starfield / 3D Dotted World Globe
-   ========================================================================== */
-
 :root {
     color-scheme: dark;
 
@@ -102,11 +96,28 @@ body {
     line-height: 1.38rem;
 }
 
-h1, h2, h3, h4, h5, h6, button, input, select, textarea, label, p, span, a {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+button,
+input,
+select,
+textarea,
+label,
+p,
+span,
+a {
     font-family: var(--hp-font);
 }
 
-code, pre, .font-mono, .xterm, .xterm * {
+code,
+pre,
+.font-mono,
+.xterm,
+.xterm * {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace !important;
 }
 
@@ -159,14 +170,12 @@ code, pre, .font-mono, .xterm, .xterm * {
     left: -6%;
     width: 82%;
     height: 40%;
-    background: linear-gradient(
-        172deg,
-        transparent 4%,
-        rgba(var(--hp-primary-rgb), 0.10) 20%,
-        rgba(var(--hp-primary-rgb), 0.56) 48%,
-        rgba(var(--hp-primary-rgb), 0.24) 68%,
-        transparent 90%
-    );
+    background: linear-gradient(172deg,
+            transparent 4%,
+            rgba(var(--hp-primary-rgb), 0.10) 20%,
+            rgba(var(--hp-primary-rgb), 0.56) 48%,
+            rgba(var(--hp-primary-rgb), 0.24) 68%,
+            transparent 90%);
     transform: rotate(-16deg);
     clip-path: polygon(0% 18%, 100% 0%, 88% 92%, 14% 78%);
 }
@@ -176,13 +185,11 @@ code, pre, .font-mono, .xterm, .xterm * {
     right: -10%;
     width: 74%;
     height: 42%;
-    background: linear-gradient(
-        196deg,
-        transparent 6%,
-        rgba(var(--hp-primary-rgb), 0.58) 42%,
-        rgba(var(--hp-primary-rgb), 0.16) 72%,
-        transparent 92%
-    );
+    background: linear-gradient(196deg,
+            transparent 6%,
+            rgba(var(--hp-primary-rgb), 0.58) 42%,
+            rgba(var(--hp-primary-rgb), 0.16) 72%,
+            transparent 92%);
     transform: rotate(21deg);
     clip-path: polygon(10% 4%, 100% 18%, 92% 90%, 0% 72%);
 }
@@ -192,12 +199,10 @@ code, pre, .font-mono, .xterm, .xterm * {
     left: 26%;
     width: 48%;
     height: 30%;
-    background: radial-gradient(
-        ellipse at center,
-        rgba(var(--hp-primary-rgb), 0.42) 0%,
-        rgba(var(--hp-primary-rgb), 0.12) 48%,
-        transparent 78%
-    );
+    background: radial-gradient(ellipse at center,
+            rgba(var(--hp-primary-rgb), 0.42) 0%,
+            rgba(var(--hp-primary-rgb), 0.12) 48%,
+            transparent 78%);
 }
 
 .hp-aurora-horizon {
@@ -209,12 +214,10 @@ code, pre, .font-mono, .xterm, .xterm * {
     max-width: 1300px;
     max-height: 660px;
     transform: translateX(-50%);
-    background: radial-gradient(
-        ellipse at 50% 60%,
-        rgba(var(--hp-primary-rgb), 0.40) 0%,
-        rgba(var(--hp-primary-rgb), 0.14) 44%,
-        transparent 74%
-    );
+    background: radial-gradient(ellipse at 50% 60%,
+            rgba(var(--hp-primary-rgb), 0.40) 0%,
+            rgba(var(--hp-primary-rgb), 0.14) 44%,
+            transparent 74%);
     filter: blur(42px);
     pointer-events: none;
 }
@@ -222,28 +225,59 @@ code, pre, .font-mono, .xterm, .xterm * {
 .hp-aurora-layer--animate .hp-aurora-band--1 {
     animation: hp-aurora-drift-1 18s ease-in-out infinite alternate;
 }
+
 .hp-aurora-layer--animate .hp-aurora-band--2 {
     animation: hp-aurora-drift-2 23s ease-in-out infinite alternate;
 }
+
 .hp-aurora-layer--animate .hp-aurora-band--3 {
     animation: hp-aurora-drift-3 15s ease-in-out infinite alternate;
 }
 
 @keyframes hp-aurora-drift-1 {
-    0% { transform: rotate(-18deg) translate3d(-4%, -2%, 0) scale(1); opacity: 0.72; }
-    50% { transform: rotate(-14deg) translate3d(4%, 4%, 0) scale(1.06); opacity: 0.92; }
-    100% { transform: rotate(-21deg) translate3d(1%, -3%, 0) scale(0.98); opacity: 0.78; }
+    0% {
+        transform: rotate(-18deg) translate3d(-4%, -2%, 0) scale(1);
+        opacity: 0.72;
+    }
+
+    50% {
+        transform: rotate(-14deg) translate3d(4%, 4%, 0) scale(1.06);
+        opacity: 0.92;
+    }
+
+    100% {
+        transform: rotate(-21deg) translate3d(1%, -3%, 0) scale(0.98);
+        opacity: 0.78;
+    }
 }
 
 @keyframes hp-aurora-drift-2 {
-    0% { transform: rotate(22deg) translate3d(3%, -2%, 0) scale(1); opacity: 0.65; }
-    50% { transform: rotate(17deg) translate3d(-5%, 5%, 0) scale(1.08); opacity: 0.88; }
-    100% { transform: rotate(25deg) translate3d(-1%, 1%, 0) scale(0.96); opacity: 0.72; }
+    0% {
+        transform: rotate(22deg) translate3d(3%, -2%, 0) scale(1);
+        opacity: 0.65;
+    }
+
+    50% {
+        transform: rotate(17deg) translate3d(-5%, 5%, 0) scale(1.08);
+        opacity: 0.88;
+    }
+
+    100% {
+        transform: rotate(25deg) translate3d(-1%, 1%, 0) scale(0.96);
+        opacity: 0.72;
+    }
 }
 
 @keyframes hp-aurora-drift-3 {
-    0% { transform: translate3d(-6%, 0%, 0) scale(1); opacity: 0.58; }
-    100% { transform: translate3d(8%, 6%, 0) scale(1.14); opacity: 0.85; }
+    0% {
+        transform: translate3d(-6%, 0%, 0) scale(1);
+        opacity: 0.58;
+    }
+
+    100% {
+        transform: translate3d(8%, 6%, 0) scale(1.14);
+        opacity: 0.85;
+    }
 }
 
 .hp-canvas-layer {
@@ -928,13 +962,11 @@ code, pre, .font-mono, .xterm, .xterm * {
     width: 100%;
     height: 5px;
     border-radius: 9999px;
-    background: linear-gradient(
-        to right,
-        var(--hp-primary) 0%,
-        var(--hp-primary) var(--val, 100%),
-        #262626 var(--val, 100%),
-        #262626 100%
-    );
+    background: linear-gradient(to right,
+            var(--hp-primary) 0%,
+            var(--hp-primary) var(--val, 100%),
+            #262626 var(--val, 100%),
+            #262626 100%);
     outline: none;
     cursor: pointer;
 }
@@ -1038,16 +1070,16 @@ div[class*='TitledGreyBox'] {
     -webkit-backdrop-filter: blur(12px);
 }
 
-div[class*='TitledGreyBox'] > div:first-child {
+div[class*='TitledGreyBox']>div:first-child {
     background-color: rgba(14, 13, 12, 0.90) !important;
     border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
 }
 
-div[class*='TitledGreyBox'] > div:first-child svg {
+div[class*='TitledGreyBox']>div:first-child svg {
     color: var(--hp-primary) !important;
 }
 
-div[class*='ContentBox'] > div:last-child {
+div[class*='ContentBox']>div:last-child {
     border-radius: 12px !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
@@ -1059,7 +1091,7 @@ div[class*='MessageBox'] {
     color: var(--hp-text-foreground) !important;
 }
 
-#modal-portal div[role='dialog'] > div {
+#modal-portal div[role='dialog']>div {
     background-color: #141313 !important;
     border: 1px solid rgba(255, 255, 255, 0.10) !important;
     border-radius: 14px !important;
@@ -1092,7 +1124,7 @@ select option {
     -webkit-backdrop-filter: blur(12px);
 }
 
-.hp-activity-card > div {
+.hp-activity-card>div {
     border-color: rgba(255, 255, 255, 0.06) !important;
 }
 
@@ -1155,7 +1187,7 @@ div[class*='FileObjectRow'] {
 html[data-privacy='true'] .tc-mask,
 html[data-privacy='true'] .hp-mask,
 html[data-privacy='true'] code {
-    filter: blur(5.5px);
+    filter: blur(var(--hp-privacy-blur, 5.5px));
     border-radius: 9999px;
     transition: filter 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
     user-select: none;
@@ -1166,7 +1198,7 @@ html[data-privacy='true'] .hp-mask-smooth {
     padding: 4px 10px;
     margin: -4px -10px;
     border-radius: 9999px;
-    filter: blur(6.5px);
+    filter: blur(var(--hp-privacy-blur, 6.5px));
     -webkit-mask-image: radial-gradient(ellipse 98% 92% at 50% 50%, #000 58%, transparent 100%);
     mask-image: radial-gradient(ellipse 98% 92% at 50% 50%, #000 58%, transparent 100%);
 }
@@ -1325,25 +1357,36 @@ html[data-privacy='true'] code:hover {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-        125deg,
-        transparent 25%,
-        rgba(var(--hp-primary-rgb), 0.18) 48%,
-        rgba(255, 255, 255, 0.08) 52%,
-        transparent 75%
-    );
+    background: linear-gradient(125deg,
+            transparent 25%,
+            rgba(var(--hp-primary-rgb), 0.18) 48%,
+            rgba(255, 255, 255, 0.08) 52%,
+            transparent 75%);
     transform: translateX(-100%);
     animation: hp-art-sheen 6.5s ease-in-out infinite;
 }
 
 @keyframes hp-grid-scroll {
-    0% { background-position: 0 0; }
-    100% { background-position: 0 64px; }
+    0% {
+        background-position: 0 0;
+    }
+
+    100% {
+        background-position: 0 64px;
+    }
 }
 
 @keyframes hp-art-sheen {
-    0%, 25% { transform: translateX(-120%); }
-    65%, 100% { transform: translateX(120%); }
+
+    0%,
+    25% {
+        transform: translateX(-120%);
+    }
+
+    65%,
+    100% {
+        transform: translateX(120%);
+    }
 }
 
 /* Smooth hover lift for wide and list cards */
@@ -1365,8 +1408,17 @@ html[data-privacy='true'] code:hover {
 }
 
 @keyframes hp-dot-pulse {
-    0%, 100% { box-shadow: 0 0 6px rgba(34, 197, 94, 0.75); transform: scale(1); }
-    50% { box-shadow: 0 0 12px rgba(34, 197, 94, 1); transform: scale(1.18); }
+
+    0%,
+    100% {
+        box-shadow: 0 0 6px rgba(34, 197, 94, 0.75);
+        transform: scale(1);
+    }
+
+    50% {
+        box-shadow: 0 0 12px rgba(34, 197, 94, 1);
+        transform: scale(1.18);
+    }
 }
 
 /* Mobile optimizations */
@@ -1397,9 +1449,11 @@ html[data-privacy='true'] code:hover {
     .hp-aurora-layer {
         filter: blur(36px);
     }
+
     .hp-flip-card {
         max-width: 100%;
     }
+
     .hp-topbar {
         padding: 0 12px;
     }
@@ -1471,6 +1525,7 @@ html[data-privacy='true'] code:hover {
         transform: translateX(-28px);
         opacity: 0;
     }
+
     to {
         transform: translateX(0);
         opacity: 1;

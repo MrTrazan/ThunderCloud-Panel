@@ -239,6 +239,104 @@
         z-index: 20;
         box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
     }
+    .hp-cfg-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 9px;
+        border-radius: 9999px;
+        background: rgba(var(--hp-primary-rgb), 0.12);
+        border: 1px solid rgba(var(--hp-primary-rgb), 0.34);
+        color: var(--hp-primary) !important;
+        font-size: 11px;
+        font-weight: 600;
+        text-decoration: none !important;
+        cursor: pointer;
+        transition: background-color .14s, color .14s, border-color .14s;
+    }
+    .hp-cfg-btn:hover {
+        background: var(--hp-primary);
+        border-color: var(--hp-primary);
+        color: #fff !important;
+    }
+    .hp-kind-configured {
+        background: rgba(var(--hp-primary-rgb), 0.16);
+        color: var(--hp-primary);
+        border: 1px solid rgba(var(--hp-primary-rgb), 0.38);
+    }
+    .hp-cfg-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.68);
+        backdrop-filter: blur(4px);
+        z-index: 1090;
+    }
+    .hp-cfg-backdrop.is-open { display: block; }
+    .hp-cfg-drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(470px, 100vw);
+        background: #101012;
+        border-left: 1px solid rgba(255, 255, 255, 0.10);
+        box-shadow: -24px 0 70px rgba(0, 0, 0, 0.72);
+        z-index: 1100;
+        display: flex;
+        flex-direction: column;
+        transform: translateX(100%);
+        transition: transform .22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hp-cfg-drawer.is-open { transform: translateX(0); }
+    .hp-cfg-head {
+        padding: 18px 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        background: #0c0c0e;
+    }
+    .hp-cfg-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    .hp-cfg-field { display: grid; gap: 6px; }
+    .hp-cfg-label { font-size: 13.5px; font-weight: 600; color: #f4f4f5; }
+    .hp-cfg-help { font-size: 12px; color: #a1a1aa; line-height: 1.4; }
+    .hp-cfg-input {
+        width: 100%;
+        height: 40px;
+        padding: 0 12px;
+        border-radius: 9px;
+        background: #09090a !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        color: #fff !important;
+        font-size: 13.5px;
+    }
+    textarea.hp-cfg-input {
+        height: auto;
+        min-height: 88px;
+        padding: 10px 12px;
+        resize: vertical;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12.5px;
+    }
+    .hp-cfg-foot {
+        padding: 14px 20px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        background: #0c0c0e;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
 </style>
 
 {{-- Top Quick Module Cards (matching Stark Addons Manager layout) --}}
@@ -406,6 +504,29 @@
         <button type="button" id="hp-addon-save" class="btn btn-primary" style="padding:8px 22px;font-size:13.5px;font-weight:600;">Save Changes</button>
     </div>
 </div>
+
+{{-- Per-Addon Configuration Slide-Over Drawer --}}
+<div id="hp-cfg-backdrop" class="hp-cfg-backdrop"></div>
+<aside id="hp-cfg-drawer" class="hp-cfg-drawer" aria-hidden="true">
+    <div class="hp-cfg-head">
+        <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+            <span class="hp-addon-icon" id="hp-cfg-icon"><i class="fa fa-cog"></i></span>
+            <div style="min-width:0;">
+                <div id="hp-cfg-title" style="font-size:17px;font-weight:700;color:#fff;line-height:1.25;">Configure Addon</div>
+                <div id="hp-cfg-badges" style="display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap;"></div>
+            </div>
+        </div>
+        <button type="button" id="hp-cfg-close" class="btn btn-default" style="width:36px;height:36px;padding:0;border-radius:9px;" aria-label="Close"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="hp-cfg-body" id="hp-cfg-body"></div>
+    <div class="hp-cfg-foot">
+        <button type="button" id="hp-cfg-reset" class="btn btn-default" style="padding:7px 14px;font-size:13px;">Reset</button>
+        <div style="display:flex;gap:8px;">
+            <button type="button" id="hp-cfg-cancel" class="btn btn-default" style="padding:7px 14px;font-size:13px;">Cancel</button>
+            <button type="button" id="hp-cfg-save" class="btn btn-primary" style="padding:7px 18px;font-size:13px;font-weight:600;">Save Configuration</button>
+        </div>
+    </div>
+</aside>
 @endsection
 
 @section('footer-scripts')
@@ -416,12 +537,18 @@
     var PREFS = @json($prefs);
     var CATALOG = @json($catalog);
     var CATEGORIES = @json($categories);
+    var CONFIG_SCHEMAS = @json($configSchemas);
     var ROUTES = {
         'admin.theme': @json(route('admin.theme')),
-        'admin.overloads': @json(route('admin.overloads'))
+        'admin.overloads': @json(route('admin.overloads')),
+        'admin.settings': @json(route('admin.settings'))
     };
     PREFS.addons = PREFS.addons || {};
     PREFS.addons.catalog = PREFS.addons.catalog || {};
+    PREFS.addons.configs = (PREFS.addons.configs && !Array.isArray(PREFS.addons.configs)) ? PREFS.addons.configs : {};
+
+    var activeDrawerItem = null;
+    var activeDrawerDraft = {};
 
     var activeCategory = 'all';
     var searchQuery = '';
@@ -500,21 +627,28 @@
             var kindHtml = item.status === 'live'
                 ? '<span class="hp-kind-pill hp-kind-live">LIVE</span>'
                 : '<span class="hp-kind-pill hp-kind-companion">COMPANION</span>';
-            var cfgLink = (item.route && ROUTES[item.route])
-                ? ' <a href="' + ROUTES[item.route] + '" style="font-size:12px;margin-left:8px;">Configure &rarr;</a>'
+            var hasCfg = PREFS.addons.configs && PREFS.addons.configs[item.id] && Object.keys(PREFS.addons.configs[item.id]).length > 0;
+            var configuredHtml = hasCfg ? '<span class="hp-kind-pill hp-kind-configured">CONFIGURED</span>' : '';
+            var routeHref = (item.route && ROUTES[item.route])
+                ? ROUTES[item.route] + (item.routeTab ? ('?tab=' + encodeURIComponent(item.routeTab)) : '')
                 : '';
+            var cfgControl = routeHref
+                ? '<a href="' + esc(routeHref) + '" class="hp-cfg-btn">Configure &rarr;</a>'
+                : '<button type="button" class="hp-cfg-btn hp-open-cfg">Configure &rarr;</button>';
 
             tr.innerHTML =
                 '<td><div style="display:flex;align-items:center;gap:12px;">' +
                     '<span class="hp-addon-icon"><i class="fa ' + esc(item.icon) + '"></i></span>' +
                     '<div><div style="font-size:14.5px;font-weight:700;color:#fff;line-height:1.25;">' + esc(item.name) + '</div>' +
-                    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:4px;">' + badgeHtml.replace('margin-left:7px;', '') + kindHtml.replace('margin-left:6px;', '') + cfgLink + '</div></div>' +
+                    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:5px;">' + badgeHtml + kindHtml + configuredHtml + cfgControl + '</div></div>' +
                 '</div></td>' +
                 '<td style="font-size:13.5px;color:#d4d4d8;line-height:1.45;">' + esc(item.description) + '</td>' +
                 '<td style="text-align:center;"><button type="button" class="hp-state-btn" data-on="' + (on ? 'true' : 'false') + '">' + (on ? 'ENABLED' : 'DISABLED') + '</button></td>' +
                 '<td style="text-align:center;font-size:13px;font-weight:600;color:#e4e4e7;">' + esc(item.eggs) + '</td>';
 
             tr.querySelector('.hp-state-btn').onclick = function () { setState(item, !on); };
+            var openBtn = tr.querySelector('.hp-open-cfg');
+            if (openBtn) openBtn.onclick = function () { openConfigDrawer(item); };
             tbody.appendChild(tr);
         });
     }
@@ -557,7 +691,233 @@
     document.getElementById('hp-am-notice-type').addEventListener('change', function (e) { PREFS.noticeType = e.target.value; markDirty(); });
     document.getElementById('hp-am-search').addEventListener('input', function (e) { searchQuery = e.target.value; renderTable(); });
 
-    function save(payload, okText) {
+    function openConfigDrawer(item) {
+        activeDrawerItem = item;
+        var saved = (PREFS.addons.configs && PREFS.addons.configs[item.id]) || {};
+        var schema = CONFIG_SCHEMAS[item.id] || [];
+        activeDrawerDraft = {};
+        schema.forEach(function (field) {
+            if (Object.prototype.hasOwnProperty.call(saved, field.key)) {
+                activeDrawerDraft[field.key] = saved[field.key];
+            } else {
+                activeDrawerDraft[field.key] = field.default;
+            }
+        });
+        if (item.id === 'cloudflare-turnstile' && !activeDrawerDraft.siteKey && PREFS.addons.turnstileSiteKey) {
+            activeDrawerDraft.siteKey = PREFS.addons.turnstileSiteKey;
+        }
+
+        document.getElementById('hp-cfg-icon').innerHTML = '<i class="fa ' + esc(item.icon) + '"></i>';
+        document.getElementById('hp-cfg-title').textContent = item.name;
+        document.getElementById('hp-cfg-badges').innerHTML =
+            (item.status === 'live'
+                ? '<span class="hp-kind-pill hp-kind-live">LIVE</span>'
+                : '<span class="hp-kind-pill hp-kind-companion">COMPANION</span>') +
+            '<span style="font-size:12px;color:#a1a1aa;">Eggs: ' + esc(item.eggs) + '</span>';
+
+        var body = document.getElementById('hp-cfg-body');
+        body.innerHTML = '';
+
+        // Description & Status Note
+        var desc = document.createElement('div');
+        desc.style.cssText = 'font-size:13.5px;color:#d4d4d8;line-height:1.5;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);';
+        desc.innerHTML = esc(item.description) +
+            '<div style="margin-top:7px;font-size:12px;color:' + (item.status === 'live' ? '#4ade80' : '#a1a1aa') + ';">' +
+            (item.status === 'live'
+                ? 'Live built-in addon — saved settings apply directly to the client panel.'
+                : 'Saved securely in the database. Secret tokens/API keys are never sent to client browsers.') +
+            '</div>';
+        body.appendChild(desc);
+
+        // Enable / Disable Toggle
+        var enRow = document.createElement('div');
+        enRow.className = 'hp-am-cfg-row';
+        var isOn = getState(item);
+        enRow.innerHTML = '<div><div style="font-size:14px;font-weight:600;color:#fff;">Addon Enabled</div><div style="font-size:12px;color:#a1a1aa;">Toggle this addon on or off panel-wide</div></div>' +
+            '<button type="button" class="hp-switch" id="hp-cfg-enabled-sw" data-on="' + (isOn ? 'true' : 'false') + '"><span class="hp-switch-thumb"></span></button>';
+        var swBtn = enRow.querySelector('#hp-cfg-enabled-sw');
+        swBtn.onclick = function () {
+            var next = swBtn.getAttribute('data-on') !== 'true';
+            swBtn.setAttribute('data-on', next ? 'true' : 'false');
+            PREFS.addons.catalog[item.id] = next;
+            if (item.configKey) PREFS.addons[item.configKey] = next;
+            if (item.id === 'dashboard-notices') PREFS.noticeEnabled = next;
+        };
+        body.appendChild(enRow);
+
+        // Shortcut fields for Dashboard Notices
+        if (item.id === 'dashboard-notices') {
+            var noticeWrap = document.createElement('div');
+            noticeWrap.style.cssText = 'display:grid;gap:12px;';
+            noticeWrap.innerHTML =
+                '<div class="hp-cfg-field"><label class="hp-cfg-label">Notice Style</label><select class="hp-cfg-input" id="hp-d-ntype"><option value="info">Info</option><option value="success">Success</option><option value="warning">Warning</option><option value="danger">Alert</option></select></div>' +
+                '<div class="hp-cfg-field"><label class="hp-cfg-label">Notice Title</label><input type="text" class="hp-cfg-input" id="hp-d-ntitle" placeholder="Scheduled Maintenance"></div>' +
+                '<div class="hp-cfg-field"><label class="hp-cfg-label">Notice Message</label><textarea class="hp-cfg-input" id="hp-d-nbody" placeholder="Short announcement for all clients..."></textarea></div>';
+            noticeWrap.querySelector('#hp-d-ntype').value = PREFS.noticeType || 'info';
+            noticeWrap.querySelector('#hp-d-ntitle').value = PREFS.noticeTitle || '';
+            noticeWrap.querySelector('#hp-d-nbody').value = PREFS.noticeBody || '';
+            noticeWrap.querySelector('#hp-d-ntype').onchange = function (e) { PREFS.noticeType = e.target.value; };
+            noticeWrap.querySelector('#hp-d-ntitle').oninput = function (e) { PREFS.noticeTitle = e.target.value; };
+            noticeWrap.querySelector('#hp-d-nbody').oninput = function (e) { PREFS.noticeBody = e.target.value; };
+            body.appendChild(noticeWrap);
+        }
+
+        // Shortcut link for Account Registration
+        if (item.id === 'account-registration' && ROUTES['admin.settings']) {
+            var regLink = document.createElement('a');
+            regLink.href = ROUTES['admin.settings'];
+            regLink.className = 'btn btn-default';
+            regLink.style.cssText = 'font-size:13px;padding:8px 14px;width:fit-content;';
+            regLink.innerHTML = '<i class="fa fa-wrench"></i> Open Panel Settings &rarr;';
+            body.appendChild(regLink);
+        }
+
+        // Dynamic schema fields
+        schema.forEach(function (field) {
+            var val = activeDrawerDraft[field.key];
+            if (field.type === 'toggle') {
+                var row = document.createElement('div');
+                row.className = 'hp-am-cfg-row';
+                row.innerHTML = '<div><div class="hp-cfg-label">' + esc(field.label) + '</div>' + (field.help ? '<div class="hp-cfg-help">' + esc(field.help) + '</div>' : '') + '</div>' +
+                    '<button type="button" class="hp-switch" data-on="' + (val ? 'true' : 'false') + '"><span class="hp-switch-thumb"></span></button>';
+                var tBtn = row.querySelector('.hp-switch');
+                tBtn.onclick = function () {
+                    var next = tBtn.getAttribute('data-on') !== 'true';
+                    tBtn.setAttribute('data-on', next ? 'true' : 'false');
+                    activeDrawerDraft[field.key] = next;
+                };
+                body.appendChild(row);
+                return;
+            }
+
+            var wrap = document.createElement('div');
+            wrap.className = 'hp-cfg-field';
+            var lbl = document.createElement('label');
+            lbl.className = 'hp-cfg-label';
+            lbl.textContent = field.label;
+            wrap.appendChild(lbl);
+
+            var inp;
+            if (field.type === 'textarea') {
+                inp = document.createElement('textarea');
+                inp.className = 'hp-cfg-input';
+                inp.placeholder = field.placeholder || '';
+                inp.value = val == null ? '' : String(val);
+                inp.oninput = function (e) { activeDrawerDraft[field.key] = e.target.value; };
+                wrap.appendChild(inp);
+            } else if (field.type === 'select') {
+                inp = document.createElement('select');
+                inp.className = 'hp-cfg-input';
+                Object.keys(field.options || {}).forEach(function (optVal) {
+                    var o = document.createElement('option');
+                    o.value = optVal;
+                    o.textContent = field.options[optVal];
+                    inp.appendChild(o);
+                });
+                inp.value = val == null ? String(field.default || '') : String(val);
+                inp.onchange = function (e) { activeDrawerDraft[field.key] = e.target.value; };
+                wrap.appendChild(inp);
+            } else if (field.type === 'password') {
+                var pwRow = document.createElement('div');
+                pwRow.style.cssText = 'display:flex;gap:8px;align-items:center;';
+                inp = document.createElement('input');
+                inp.type = 'password';
+                inp.className = 'hp-cfg-input';
+                inp.placeholder = field.placeholder || '';
+                inp.autocomplete = 'new-password';
+                inp.value = val == null ? '' : String(val);
+                inp.oninput = function (e) { activeDrawerDraft[field.key] = e.target.value; };
+                var eyeBtn = document.createElement('button');
+                eyeBtn.type = 'button';
+                eyeBtn.className = 'btn btn-default';
+                eyeBtn.style.cssText = 'height:40px;width:42px;padding:0;flex-shrink:0;border-radius:9px;';
+                eyeBtn.innerHTML = '<i class="fa fa-eye"></i>';
+                eyeBtn.onclick = function () {
+                    var show = inp.type === 'password';
+                    inp.type = show ? 'text' : 'password';
+                    eyeBtn.innerHTML = show ? '<i class="fa fa-eye-slash"></i>' : '<i class="fa fa-eye"></i>';
+                };
+                pwRow.appendChild(inp);
+                pwRow.appendChild(eyeBtn);
+                wrap.appendChild(pwRow);
+            } else {
+                inp = document.createElement('input');
+                inp.type = field.type === 'number' ? 'number' : 'text';
+                inp.className = 'hp-cfg-input';
+                inp.placeholder = field.placeholder || '';
+                if (field.type === 'number') {
+                    if (field.min !== undefined) inp.min = field.min;
+                    if (field.max !== undefined) inp.max = field.max;
+                }
+                inp.value = val == null ? '' : String(val);
+                inp.oninput = function (e) {
+                    activeDrawerDraft[field.key] = field.type === 'number' ? Number(e.target.value) : e.target.value;
+                };
+                wrap.appendChild(inp);
+            }
+
+            if (field.help) {
+                var help = document.createElement('div');
+                help.className = 'hp-cfg-help';
+                help.textContent = field.help;
+                wrap.appendChild(help);
+            }
+            body.appendChild(wrap);
+        });
+
+        document.getElementById('hp-cfg-backdrop').classList.add('is-open');
+        var drawer = document.getElementById('hp-cfg-drawer');
+        drawer.classList.add('is-open');
+        drawer.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeConfigDrawer() {
+        activeDrawerItem = null;
+        document.getElementById('hp-cfg-backdrop').classList.remove('is-open');
+        var drawer = document.getElementById('hp-cfg-drawer');
+        drawer.classList.remove('is-open');
+        drawer.setAttribute('aria-hidden', 'true');
+    }
+
+    document.getElementById('hp-cfg-close').onclick = closeConfigDrawer;
+    document.getElementById('hp-cfg-cancel').onclick = closeConfigDrawer;
+    document.getElementById('hp-cfg-backdrop').onclick = closeConfigDrawer;
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && activeDrawerItem) closeConfigDrawer(); });
+
+    document.getElementById('hp-cfg-reset').onclick = function () {
+        if (!activeDrawerItem) return;
+        PREFS.addons.configs[activeDrawerItem.id] = null;
+        if (activeDrawerItem.id === 'cloudflare-turnstile') PREFS.addons.turnstileSiteKey = '';
+        var item = activeDrawerItem;
+        save({ prefs: PREFS }, 'Reset configuration for ' + item.name + '.', function () {
+            openConfigDrawer(item);
+        });
+    };
+
+    document.getElementById('hp-cfg-save').onclick = function () {
+        if (!activeDrawerItem) return;
+        var item = activeDrawerItem;
+        var cleaned = {};
+        (CONFIG_SCHEMAS[item.id] || []).forEach(function (field) {
+            var v = activeDrawerDraft[field.key];
+            if (field.type === 'toggle') {
+                cleaned[field.key] = !!v;
+            } else if (field.type === 'number') {
+                if (v !== '' && v !== null && !isNaN(Number(v))) cleaned[field.key] = Number(v);
+            } else if (typeof v === 'string' && v.trim() !== '') {
+                cleaned[field.key] = v.trim();
+            }
+        });
+        PREFS.addons.configs[item.id] = Object.keys(cleaned).length ? cleaned : null;
+        if (item.id === 'cloudflare-turnstile') {
+            PREFS.addons.turnstileSiteKey = cleaned.siteKey || '';
+        }
+        save({ prefs: PREFS }, 'Saved configuration for ' + item.name + '!', function () {
+            closeConfigDrawer();
+        });
+    };
+
+    function save(payload, okText, onDone) {
         document.getElementById('hp-addon-status').textContent = 'Saving...';
         fetch(@json(route('admin.addons.save')), {
             method: 'POST',
@@ -573,9 +933,11 @@
                 PREFS = d.prefs;
                 PREFS.addons = PREFS.addons || {};
                 PREFS.addons.catalog = PREFS.addons.catalog || {};
+                PREFS.addons.configs = (PREFS.addons.configs && !Array.isArray(PREFS.addons.configs)) ? PREFS.addons.configs : {};
                 try { localStorage.setItem('hyper-v1-prefs', JSON.stringify(PREFS)); } catch (e) {}
                 renderAll();
                 document.getElementById('hp-addon-status').textContent = okText;
+                if (typeof onDone === 'function') onDone();
             }
         }).catch(function (err) {
             document.getElementById('hp-addon-status').textContent = (err && err.message) || 'Save failed.';

@@ -14,7 +14,7 @@ import useEventListener from '@/plugins/useEventListener';
 import { debounce } from 'debounce';
 import { usePersistedState } from '@/plugins/usePersistedState';
 import { SocketEvent, SocketRequest } from '@/components/server/events';
-import { useHyperPrefs } from '@/lib/thundercloud';
+import { getAddonConfig, useHyperPrefs } from '@/lib/thundercloud';
 import classNames from 'classnames';
 import { ChevronDoubleRightIcon } from '@heroicons/react/solid';
 
@@ -71,22 +71,39 @@ export default () => {
     const [history, setHistory] = usePersistedState<string[]>(`${serverId}:command_history`, []);
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [prefs] = useHyperPrefs();
+    const filterCfg = getAddonConfig<{ defaultFilters?: string; showBar?: boolean }>(prefs, 'console-filters');
+    const replacerCfg = getAddonConfig<{ defaultRules?: string; allowUserRules?: boolean }>(
+        prefs,
+        'console-text-replacer'
+    );
+    const historyCfg = getAddonConfig<{ maxHistory?: number }>(prefs, 'command-history');
+    const pasteCfg = getAddonConfig<{ buttonLabel?: string; maxLines?: number }>(prefs, 'paste-rs-log-sharing');
+
+    const defaultCopyLabel = (typeof pasteCfg.buttonLabel === 'string' && pasteCfg.buttonLabel.trim()) || 'Copy Log';
+    const maxLogLines = Math.max(100, Math.min(2000, Number(pasteCfg.maxLines) || 600));
+    const maxHistoryCount = Math.max(5, Math.min(200, Number(historyCfg.maxHistory) || 32));
+    const showFilterBar = prefs.addons.consoleFilters && filterCfg.showBar !== false;
+    const textReplacerEnabled = Boolean(prefs.addons.catalog?.['console-text-replacer']);
+    const showReplacerInput = textReplacerEnabled && replacerCfg.allowUserRules !== false;
+
     const [noiseFilter, setNoiseFilter] = useState('');
     const [replaceRule, setReplaceRule] = usePersistedState<string>(`${serverId}:console_replace`, '');
-    const [copyLabel, setCopyLabel] = useState('Copy Log');
+    const [copyLabel, setCopyLabel] = useState(defaultCopyLabel);
     const noiseFilterRef = useRef('');
     const replaceRuleRef = useRef('');
     const logBufferRef = useRef<string[]>([]);
 
-    const textReplacerEnabled = Boolean(prefs.addons.catalog?.['console-text-replacer']);
+    useEffect(() => {
+        setCopyLabel(defaultCopyLabel);
+    }, [defaultCopyLabel]);
 
     useEffect(() => {
-        noiseFilterRef.current = noiseFilter;
-    }, [noiseFilter]);
+        noiseFilterRef.current = [filterCfg.defaultFilters || '', noiseFilter].filter(Boolean).join(',');
+    }, [noiseFilter, filterCfg.defaultFilters]);
 
     useEffect(() => {
-        replaceRuleRef.current = replaceRule || '';
-    }, [replaceRule]);
+        replaceRuleRef.current = [replacerCfg.defaultRules || '', replaceRule || ''].filter(Boolean).join('\n');
+    }, [replaceRule, replacerCfg.defaultRules]);
     const zIndex = `
     .xterm-search-bar__addon {
         z-index: 10;
@@ -97,8 +114,8 @@ export default () => {
         // eslint-disable-next-line no-control-regex
         const plain = clean.replace(/\u001b\[[0-9;]*m/g, '');
         logBufferRef.current.push(plain);
-        if (logBufferRef.current.length > 600) {
-            logBufferRef.current.shift();
+        if (logBufferRef.current.length > maxLogLines) {
+            logBufferRef.current.splice(0, logBufferRef.current.length - maxLogLines);
         }
         const filters = noiseFilterRef.current
             .split(',')
@@ -108,8 +125,11 @@ export default () => {
             return;
         }
         let outputLine = clean;
-        const rule = replaceRuleRef.current.trim();
-        if (rule.includes('=>')) {
+        const rules = replaceRuleRef.current
+            .split(/\r?\n/)
+            .map((r) => r.trim())
+            .filter((r) => r.includes('=>'));
+        for (const rule of rules) {
             const [rawFrom, ...rest] = rule.split('=>');
             const from = rawFrom.trim();
             const to = rest.join('=>').trim();
@@ -124,10 +144,10 @@ export default () => {
         try {
             await navigator.clipboard.writeText(logBufferRef.current.join('\n'));
             setCopyLabel('Copied!');
-            setTimeout(() => setCopyLabel('Copy Log'), 1800);
+            setTimeout(() => setCopyLabel(defaultCopyLabel), 1800);
         } catch {
             setCopyLabel('Copy failed');
-            setTimeout(() => setCopyLabel('Copy Log'), 1800);
+            setTimeout(() => setCopyLabel(defaultCopyLabel), 1800);
         }
     };
 
@@ -157,7 +177,7 @@ export default () => {
         }
         const command = e.currentTarget.value;
         if (e.key === 'Enter' && command.length > 0) {
-            setHistory((prevHistory) => [command, ...prevHistory!].slice(0, 32));
+            setHistory((prevHistory) => [command, ...prevHistory!].slice(0, maxHistoryCount));
             setHistoryIndex(-1);
             instance && instance.send('send command', command);
             e.currentTarget.value = '';
@@ -236,7 +256,7 @@ export default () => {
     return (
         <div className={classNames(styles.terminal, 'relative')}>
             <SpinnerOverlay visible={!connected} size={'large'} />
-            {(prefs.addons.consoleFilters || prefs.addons.pasteRsSharing || textReplacerEnabled) && (
+            {(showFilterBar || prefs.addons.pasteRsSharing || showReplacerInput) && (
                 <div
                     style={{
                         display: 'flex',
@@ -250,7 +270,7 @@ export default () => {
                     }}
                 >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 280px', flexWrap: 'wrap' }}>
-                        {prefs.addons.consoleFilters && (
+                        {showFilterBar && (
                             <input
                                 type={'text'}
                                 value={noiseFilter}
@@ -266,7 +286,7 @@ export default () => {
                                 }}
                             />
                         )}
-                        {textReplacerEnabled && (
+                        {showReplacerInput && (
                             <input
                                 type={'text'}
                                 value={replaceRule || ''}

@@ -11,7 +11,7 @@ import {
     TrashOutlineIcon,
 } from '@/components/elements/HyperIcons';
 import { ServerContext } from '@/state/server';
-import { useHyperPrefs } from '@/lib/thundercloud';
+import { getAddonConfig, useHyperPrefs } from '@/lib/thundercloud';
 import http, { httpErrorToHuman } from '@/api/http';
 import getFileContents from '@/api/server/files/getFileContents';
 import saveFileContents from '@/api/server/files/saveFileContents';
@@ -125,6 +125,33 @@ function formatDownloads(n: number): string {
 
 export default function McUtilsContainer() {
     const [prefs] = useHyperPrefs();
+    const pluginCfg = getAddonConfig<{ resultsLimit?: number }>(prefs, 'plugin-manager');
+    const modCfg = getAddonConfig<{ defaultLoader?: string; resultsLimit?: number }>(prefs, 'mod-manager');
+    const verCfg = getAddonConfig<{ defaultType?: string; allowedTypes?: string }>(prefs, 'version-manager');
+    const propsCfg = getAddonConfig<{ lockedKeys?: string }>(prefs, 'properties-editor');
+    const urlCfg = getAddonConfig<{ defaultDirectory?: string; allowedExtensions?: string; allowHttp?: boolean }>(
+        prefs,
+        'upload-from-url'
+    );
+
+    const allowedMcTypes =
+        typeof verCfg.allowedTypes === 'string' && verCfg.allowedTypes.trim()
+            ? verCfg.allowedTypes
+                  .split(',')
+                  .map((s) => s.trim().toUpperCase())
+                  .filter((s): s is (typeof MC_TYPES)[number] => (MC_TYPES as readonly string[]).includes(s))
+            : [...MC_TYPES];
+    const effectiveMcTypes = allowedMcTypes.length > 0 ? allowedMcTypes : [...MC_TYPES];
+    const defaultMcType = effectiveMcTypes.includes((verCfg.defaultType || '').toUpperCase() as (typeof MC_TYPES)[number])
+        ? ((verCfg.defaultType || '').toUpperCase() as (typeof MC_TYPES)[number])
+        : effectiveMcTypes[0];
+    const lockedPropSet = new Set(
+        (propsCfg.lockedKeys || '')
+            .split(',')
+            .map((k) => k.trim().toLowerCase())
+            .filter(Boolean)
+    );
+
     const history = useHistory();
     const { tab: routeTab } = useParams<{ tab?: string }>();
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
@@ -189,7 +216,9 @@ export default function McUtilsContainer() {
 
     // Plugin / Mod Manager state (Modrinth live API + real Wings files/pull)
     const [mrQuery, setMrQuery] = useState('');
-    const [mrLoader, setMrLoader] = useState('fabric');
+    const [mrLoader, setMrLoader] = useState(
+        typeof modCfg.defaultLoader === 'string' && modCfg.defaultLoader ? modCfg.defaultLoader : 'fabric'
+    );
     const [mrHits, setMrHits] = useState<ModrinthHit[]>([]);
     const [mrLoading, setMrLoading] = useState(false);
     const [installedFiles, setInstalledFiles] = useState<FileObject[]>([]);
@@ -218,7 +247,11 @@ export default function McUtilsContainer() {
                 if (activeTab === 'mods' && mrLoader !== 'all') {
                     facets.push([`categories:${mrLoader}`]);
                 }
-                const url = `https://api.modrinth.com/v2/search?limit=12&query=${encodeURIComponent(
+                const limitNum =
+                    activeTab === 'plugins'
+                        ? Math.max(6, Math.min(30, Number(pluginCfg.resultsLimit) || 12))
+                        : Math.max(6, Math.min(30, Number(modCfg.resultsLimit) || 12));
+                const url = `https://api.modrinth.com/v2/search?limit=${limitNum}&query=${encodeURIComponent(
                     q
                 )}&facets=${encodeURIComponent(JSON.stringify(facets))}`;
                 const res = await fetch(url);
@@ -282,7 +315,7 @@ export default function McUtilsContainer() {
     };
 
     // Version Manager state (mcjars.app v2 live API)
-    const [verType, setVerType] = useState<(typeof MC_TYPES)[number]>('PAPER');
+    const [verType, setVerType] = useState<(typeof MC_TYPES)[number]>(defaultMcType);
     const [verRows, setVerRows] = useState<McJarsBuildEntry[]>([]);
     const [verLoading, setVerLoading] = useState(false);
 
@@ -339,18 +372,38 @@ export default function McUtilsContainer() {
 
     // Upload from URL state
     const [directUrl, setDirectUrl] = useState('');
-    const [directDir, setDirectDir] = useState('/plugins');
+    const [directDir, setDirectDir] = useState(
+        typeof urlCfg.defaultDirectory === 'string' && urlCfg.defaultDirectory.trim()
+            ? urlCfg.defaultDirectory.trim()
+            : '/plugins'
+    );
     const [directName, setDirectName] = useState('');
     const [directBusy, setDirectBusy] = useState(false);
 
     const submitDirectPull = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!directUrl.trim()) return;
+        const trimmedUrl = directUrl.trim();
+        if (!trimmedUrl) return;
+        if (urlCfg.allowHttp === false && /^http:\/\//i.test(trimmedUrl)) {
+            setBanner({ kind: 'err', text: 'Only https:// URLs are allowed by the panel administrator.' });
+            return;
+        }
+        const exts = (urlCfg.allowedExtensions || '')
+            .split(',')
+            .map((s) => s.trim().toLowerCase())
+            .filter(Boolean);
+        if (exts.length > 0) {
+            const targetCheck = (directName.trim() || trimmedUrl.split('?')[0]).toLowerCase();
+            if (!exts.some((ext) => targetCheck.endsWith(ext))) {
+                setBanner({ kind: 'err', text: `Only these file extensions are allowed: ${exts.join(', ')}` });
+                return;
+            }
+        }
         setDirectBusy(true);
         setBanner(null);
         try {
             await http.post(`/api/client/servers/${uuid}/files/pull`, {
-                url: directUrl.trim(),
+                url: trimmedUrl,
                 directory: directDir.trim() || '/',
                 filename: directName.trim() || undefined,
                 foreground: false,
@@ -479,6 +532,7 @@ export default function McUtilsContainer() {
                             {visibleProps.map(({ entry, idx }) => {
                                 const isBool = entry.value === 'true' || entry.value === 'false';
                                 const options = SELECT_OPTIONS[entry.key];
+                                const isLocked = lockedPropSet.has(entry.key.toLowerCase());
                                 return (
                                     <div
                                         key={`${entry.key}-${idx}`}
@@ -487,6 +541,7 @@ export default function McUtilsContainer() {
                                             borderRadius: '10px',
                                             backgroundColor: 'rgba(12,10,9,0.75)',
                                             border: '1px solid rgba(255,255,255,0.07)',
+                                            opacity: isLocked ? 0.72 : 1,
                                             display: 'flex',
                                             flexDirection: 'column',
                                             gap: '7px',
@@ -494,8 +549,13 @@ export default function McUtilsContainer() {
                                     >
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                                             <div>
-                                                <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#fff' }}>
-                                                    {FRIENDLY_LABELS[entry.key] || entry.key}
+                                                <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#fff', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                    <span>{FRIENDLY_LABELS[entry.key] || entry.key}</span>
+                                                    {isLocked && (
+                                                        <span className={'hp-chip'} style={{ fontSize: '10px', padding: '1px 6px' }}>
+                                                            LOCKED
+                                                        </span>
+                                                    )}
                                                 </div>
                                                 <div style={{ fontSize: '11px', color: '#71717a', fontFamily: 'monospace' }}>{entry.key}</div>
                                             </div>
@@ -503,8 +563,10 @@ export default function McUtilsContainer() {
                                                 <button
                                                     type={'button'}
                                                     className={'hp-switch'}
+                                                    disabled={isLocked}
                                                     data-checked={entry.value === 'true' ? 'true' : 'false'}
                                                     onClick={() =>
+                                                        !isLocked &&
                                                         setPropsEntries((prev) =>
                                                             prev.map((p, i) =>
                                                                 i === idx ? { ...p, value: p.value === 'true' ? 'false' : 'true' } : p
@@ -520,6 +582,7 @@ export default function McUtilsContainer() {
                                             (options ? (
                                                 <select
                                                     value={entry.value}
+                                                    disabled={isLocked}
                                                     onChange={(e) =>
                                                         setPropsEntries((prev) =>
                                                             prev.map((p, i) => (i === idx ? { ...p, value: e.target.value } : p))
@@ -537,6 +600,7 @@ export default function McUtilsContainer() {
                                                 <input
                                                     type={'text'}
                                                     value={entry.value}
+                                                    disabled={isLocked}
                                                     onChange={(e) =>
                                                         setPropsEntries((prev) =>
                                                             prev.map((p, i) => (i === idx ? { ...p, value: e.target.value } : p))
@@ -705,7 +769,7 @@ export default function McUtilsContainer() {
             {activeTab === 'versions' && (
                 <div className={'hp-card'} style={{ padding: '20px' }}>
                     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
-                        {MC_TYPES.map((t) => (
+                        {effectiveMcTypes.map((t) => (
                             <button
                                 key={t}
                                 type={'button'}

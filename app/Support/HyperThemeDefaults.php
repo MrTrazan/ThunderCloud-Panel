@@ -88,6 +88,7 @@ class HyperThemeDefaults
                 'adminThemeAddon' => true,
                 'resourceMonitor' => true,
                 'catalog' => HyperAddonCatalog::defaultCatalogStates(),
+                'configs' => [],
             ],
         ];
     }
@@ -110,6 +111,30 @@ class HyperThemeDefaults
         } catch (\Throwable) {
             return $defaults;
         }
+    }
+
+    /**
+     * Returns prefs safe for injection into client-facing HTML (strips secret addon config keys).
+     */
+    public static function publicPrefs(SettingsRepositoryInterface $settings): array
+    {
+        $prefs = self::safeRead($settings);
+        $secrets = HyperAddonCatalog::secretConfigKeys();
+        if (!empty($prefs['addons']['configs']) && is_array($prefs['addons']['configs'])) {
+            foreach ($secrets as $addonId => $keys) {
+                if (!isset($prefs['addons']['configs'][$addonId]) || !is_array($prefs['addons']['configs'][$addonId])) {
+                    continue;
+                }
+                foreach ($keys as $secretKey) {
+                    unset($prefs['addons']['configs'][$addonId][$secretKey]);
+                }
+                if (empty($prefs['addons']['configs'][$addonId])) {
+                    unset($prefs['addons']['configs'][$addonId]);
+                }
+            }
+        }
+
+        return $prefs;
     }
 
     public static function sanitize(array $input, ?array $base = null): array
@@ -249,6 +274,69 @@ class HyperThemeDefaults
                 }
             }
             $out['addons']['catalog'] = $nextCatalog;
+
+            $schemas = HyperAddonCatalog::configSchemas();
+            $currentConfigs = isset($out['addons']['configs']) && is_array($out['addons']['configs'])
+                ? $out['addons']['configs']
+                : [];
+            if (isset($input['addons']['configs']) && is_array($input['addons']['configs'])) {
+                $nextConfigs = $currentConfigs;
+                foreach ($input['addons']['configs'] as $addonId => $cfg) {
+                    if (!isset($schemas[$addonId])) {
+                        continue;
+                    }
+                    if ($cfg === null || (is_array($cfg) && empty($cfg))) {
+                        unset($nextConfigs[$addonId]);
+                        continue;
+                    }
+                    if (!is_array($cfg)) {
+                        continue;
+                    }
+                    $allowedFields = [];
+                    foreach ($schemas[$addonId] as $fieldDef) {
+                        $allowedFields[$fieldDef['key']] = $fieldDef;
+                    }
+                    $cleanCfg = [];
+                    foreach ($cfg as $fk => $fv) {
+                        if (!isset($allowedFields[$fk])) {
+                            continue;
+                        }
+                        $type = $allowedFields[$fk]['type'] ?? 'text';
+                        if ($type === 'toggle') {
+                            $cleanCfg[$fk] = (bool) $fv;
+                        } elseif ($type === 'number') {
+                            if (is_numeric($fv)) {
+                                $num = (int) $fv;
+                                if (isset($allowedFields[$fk]['min'])) {
+                                    $num = max((int) $allowedFields[$fk]['min'], $num);
+                                }
+                                if (isset($allowedFields[$fk]['max'])) {
+                                    $num = min((int) $allowedFields[$fk]['max'], $num);
+                                }
+                                $cleanCfg[$fk] = $num;
+                            }
+                        } elseif ($type === 'select') {
+                            $valStr = is_string($fv) ? trim($fv) : '';
+                            if (isset($allowedFields[$fk]['options'][$valStr])) {
+                                $cleanCfg[$fk] = $valStr;
+                            }
+                        } elseif (is_string($fv)) {
+                            $trimmed = mb_substr(trim($fv), 0, 1000);
+                            if ($trimmed !== '') {
+                                $cleanCfg[$fk] = $trimmed;
+                            }
+                        }
+                    }
+                    if (!empty($cleanCfg)) {
+                        $nextConfigs[$addonId] = $cleanCfg;
+                    } else {
+                        unset($nextConfigs[$addonId]);
+                    }
+                }
+                $out['addons']['configs'] = $nextConfigs;
+            } else {
+                $out['addons']['configs'] = $currentConfigs;
+            }
         }
 
         return $out;

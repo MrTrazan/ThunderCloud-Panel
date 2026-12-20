@@ -130,6 +130,7 @@ export interface HyperAddonPrefs {
     adminThemeAddon: boolean;
     resourceMonitor: boolean;
     catalog: Record<string, boolean>;
+    configs: Record<string, Record<string, string | number | boolean>>;
 }
 
 export const DEFAULT_HYPER_ADDONS: HyperAddonPrefs = {
@@ -158,6 +159,7 @@ export const DEFAULT_HYPER_ADDONS: HyperAddonPrefs = {
     adminThemeAddon: true,
     resourceMonitor: true,
     catalog: {},
+    configs: {},
 };
 
 export interface HyperPrefs {
@@ -479,6 +481,10 @@ export function getHyperPrefs(): HyperPrefs {
             rawAddons.catalog && typeof rawAddons.catalog === 'object'
                 ? (rawAddons.catalog as Record<string, boolean>)
                 : {},
+        configs:
+            rawAddons.configs && typeof rawAddons.configs === 'object' && !Array.isArray(rawAddons.configs)
+                ? (rawAddons.configs as Record<string, Record<string, string | number | boolean>>)
+                : {},
     };
     const vol = Number(raw.soundVolume);
     const bgOp = Number(raw.customBgOpacity);
@@ -625,6 +631,12 @@ export function applyHyperPrefs(prefs: HyperPrefs = getHyperPrefs()): void {
         if (linkEl.href !== href) linkEl.href = href;
     }
 
+    // Apply Privacy Mode blur strength configured in Addon Manager
+    const privacyCfg = prefs.addons.configs?.['privacy-mode'];
+    const rawBlur = Number(privacyCfg?.blurPx);
+    const privacyBlur = Number.isFinite(rawBlur) ? Math.max(3, Math.min(16, rawBlur)) : 5.5;
+    root.style.setProperty('--hp-privacy-blur', `${privacyBlur}px`);
+
     // Update browser theme-color meta
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (meta) meta.content = c.background;
@@ -744,6 +756,14 @@ export function playHyperTestSound(volume = 100): void {
     } catch {
         // ignore audio errors
     }
+}
+
+export function getAddonConfig<T extends Record<string, unknown> = Record<string, string | number | boolean>>(
+    prefs: HyperPrefs,
+    id: string
+): Partial<T> {
+    const entry = prefs?.addons?.configs?.[id];
+    return entry && typeof entry === 'object' && !Array.isArray(entry) ? (entry as Partial<T>) : {};
 }
 
 export function useHyperPrefs(): [HyperPrefs, (patch: HyperPrefsPatch) => void] {

@@ -489,6 +489,7 @@ class HyperAddonCatalog
                 'icon' => 'fa-th',
                 'status' => 'live',
                 'route' => 'admin.theme',
+                'routeTab' => 'colors',
                 'eggs' => 'Panel',
                 'default' => true,
             ],
@@ -500,6 +501,7 @@ class HyperAddonCatalog
                 'icon' => 'fa-eyedropper',
                 'status' => 'live',
                 'route' => 'admin.theme',
+                'routeTab' => 'colors',
                 'eggs' => 'Panel',
                 'default' => true,
             ],
@@ -512,6 +514,7 @@ class HyperAddonCatalog
                 'status' => 'live',
                 'configKey' => 'customFonts',
                 'route' => 'admin.theme',
+                'routeTab' => 'fonts',
                 'eggs' => 'Panel',
                 'default' => true,
             ],
@@ -523,6 +526,7 @@ class HyperAddonCatalog
                 'icon' => 'fa-diamond',
                 'status' => 'live',
                 'route' => 'admin.theme',
+                'routeTab' => 'logo',
                 'eggs' => 'Panel',
                 'default' => true,
             ],
@@ -534,6 +538,7 @@ class HyperAddonCatalog
                 'icon' => 'fa-link',
                 'status' => 'live',
                 'route' => 'admin.theme',
+                'routeTab' => 'links',
                 'eggs' => 'Panel',
                 'default' => true,
             ],
@@ -565,6 +570,7 @@ class HyperAddonCatalog
                 'icon' => 'fa-sign-in',
                 'status' => 'live',
                 'route' => 'admin.theme',
+                'routeTab' => 'background',
                 'eggs' => 'Panel',
                 'default' => true,
             ],
@@ -683,5 +689,388 @@ class HyperAddonCatalog
             'admin_security' => 'Admin & Security',
             'integrations' => 'Integrations',
         ];
+    }
+
+    /**
+     * Per-addon configuration schemas shown inside the /admin/addons Configure drawer.
+     * Fields marked 'secret' => true are stripped from client-side SiteConfiguration.hyperPrefs.
+     */
+    public static function configSchemas(): array
+    {
+        $defaultFallback = [
+            [
+                'key' => 'allowedEggs',
+                'label' => 'Allowed Eggs / Games',
+                'type' => 'text',
+                'default' => 'All',
+                'placeholder' => 'All, or e.g. Paper, Purpur, Fabric',
+                'help' => 'Comma-separated egg filter notes saved for this addon.',
+            ],
+            [
+                'key' => 'apiEndpoint',
+                'label' => 'Service / API Endpoint (Optional)',
+                'type' => 'text',
+                'default' => '',
+                'placeholder' => 'https://api.example.com',
+            ],
+            [
+                'key' => 'apiKey',
+                'label' => 'API Key / Token (Optional)',
+                'type' => 'password',
+                'default' => '',
+                'secret' => true,
+                'placeholder' => 'Stored server-side only (never sent to clients)',
+            ],
+            [
+                'key' => 'adminNotes',
+                'label' => 'Admin Notes',
+                'type' => 'textarea',
+                'default' => '',
+                'placeholder' => 'Optional notes or integration checklist...',
+            ],
+        ];
+
+        $specific = [
+            'console-filters' => [
+                [
+                    'key' => 'defaultFilters',
+                    'label' => 'Default Hidden Words',
+                    'type' => 'textarea',
+                    'default' => '',
+                    'placeholder' => 'keepalive, ping, debug',
+                    'help' => 'Comma-separated words hidden automatically in every server console.',
+                ],
+                [
+                    'key' => 'showBar',
+                    'label' => 'Show Filter Input to Users',
+                    'type' => 'toggle',
+                    'default' => true,
+                    'help' => 'Allow clients to type their own temporary filter terms in Console.',
+                ],
+            ],
+            'console-text-replacer' => [
+                [
+                    'key' => 'defaultRules',
+                    'label' => 'Global Replacement Rules',
+                    'type' => 'textarea',
+                    'default' => '',
+                    'placeholder' => "container@panel~ => thundercloud~\n[WARN] => [NOTICE]",
+                    'help' => 'One rule per line using format: old => new. Applied live in every server console.',
+                ],
+                [
+                    'key' => 'allowUserRules',
+                    'label' => 'Allow Users to Add Local Rules',
+                    'type' => 'toggle',
+                    'default' => true,
+                    'help' => 'Shows the Replace input box above the terminal for clients.',
+                ],
+            ],
+            'command-history' => [
+                [
+                    'key' => 'maxHistory',
+                    'label' => 'Max Saved Commands per Server',
+                    'type' => 'number',
+                    'default' => 32,
+                    'min' => 5,
+                    'max' => 200,
+                    'help' => 'Number of previous commands kept for ↑ / ↓ navigation.',
+                ],
+            ],
+            'paste-rs-log-sharing' => [
+                [
+                    'key' => 'buttonLabel',
+                    'label' => 'Console Button Label',
+                    'type' => 'text',
+                    'default' => 'Copy Log',
+                    'placeholder' => 'Copy Log',
+                ],
+                [
+                    'key' => 'maxLines',
+                    'label' => 'Max Buffered Log Lines',
+                    'type' => 'number',
+                    'default' => 600,
+                    'min' => 100,
+                    'max' => 2000,
+                    'help' => 'How many recent console lines are kept in memory when copying logs.',
+                ],
+            ],
+            'plugin-manager' => [
+                [
+                    'key' => 'resultsLimit',
+                    'label' => 'Search Results Per Page',
+                    'type' => 'number',
+                    'default' => 12,
+                    'min' => 6,
+                    'max' => 30,
+                ],
+                [
+                    'key' => 'curseforgeApiKey',
+                    'label' => 'CurseForge API Key (Optional)',
+                    'type' => 'password',
+                    'default' => '',
+                    'secret' => true,
+                    'placeholder' => 'Stored server-side only',
+                ],
+            ],
+            'mod-manager' => [
+                [
+                    'key' => 'defaultLoader',
+                    'label' => 'Default Mod Loader',
+                    'type' => 'select',
+                    'default' => 'fabric',
+                    'options' => [
+                        'fabric' => 'Fabric',
+                        'forge' => 'Forge',
+                        'neoforge' => 'NeoForge',
+                        'quilt' => 'Quilt',
+                        'all' => 'All Loaders',
+                    ],
+                ],
+                [
+                    'key' => 'resultsLimit',
+                    'label' => 'Search Results Per Page',
+                    'type' => 'number',
+                    'default' => 12,
+                    'min' => 6,
+                    'max' => 30,
+                ],
+                [
+                    'key' => 'curseforgeApiKey',
+                    'label' => 'CurseForge API Key (Optional)',
+                    'type' => 'password',
+                    'default' => '',
+                    'secret' => true,
+                    'placeholder' => 'Stored server-side only',
+                ],
+            ],
+            'version-manager' => [
+                [
+                    'key' => 'defaultType',
+                    'label' => 'Default Server Software',
+                    'type' => 'select',
+                    'default' => 'PAPER',
+                    'options' => [
+                        'PAPER' => 'Paper',
+                        'PURPUR' => 'Purpur',
+                        'FABRIC' => 'Fabric',
+                        'FORGE' => 'Forge',
+                        'NEOFORGE' => 'NeoForge',
+                        'VANILLA' => 'Vanilla',
+                        'VELOCITY' => 'Velocity',
+                        'SPIGOT' => 'Spigot',
+                    ],
+                ],
+                [
+                    'key' => 'allowedTypes',
+                    'label' => 'Allowed Software Types',
+                    'type' => 'text',
+                    'default' => 'PAPER, PURPUR, FABRIC, FORGE, NEOFORGE, VANILLA, VELOCITY, SPIGOT',
+                    'placeholder' => 'PAPER, PURPUR, FABRIC',
+                    'help' => 'Comma-separated list. Only these tabs appear inside Mc Utils → Version.',
+                ],
+            ],
+            'properties-editor' => [
+                [
+                    'key' => 'lockedKeys',
+                    'label' => 'Locked server.properties Keys',
+                    'type' => 'textarea',
+                    'default' => '',
+                    'placeholder' => 'server-port, server-ip, query.port',
+                    'help' => 'Comma-separated keys made read-only for clients inside Properties Editor.',
+                ],
+            ],
+            'upload-from-url' => [
+                [
+                    'key' => 'defaultDirectory',
+                    'label' => 'Default Target Directory',
+                    'type' => 'text',
+                    'default' => '/plugins',
+                    'placeholder' => '/plugins',
+                ],
+                [
+                    'key' => 'allowedExtensions',
+                    'label' => 'Allowed File Extensions',
+                    'type' => 'text',
+                    'default' => '',
+                    'placeholder' => '.jar, .zip, .yml, .json (blank = any)',
+                    'help' => 'Restrict what extensions clients can pull via URL. Leave empty to allow any.',
+                ],
+                [
+                    'key' => 'allowHttp',
+                    'label' => 'Allow Non-HTTPS (http://) URLs',
+                    'type' => 'toggle',
+                    'default' => true,
+                    'help' => 'Disable to require https:// download links only.',
+                ],
+            ],
+            'privacy-mode' => [
+                [
+                    'key' => 'blurPx',
+                    'label' => 'Privacy Blur Strength (px)',
+                    'type' => 'number',
+                    'default' => 6,
+                    'min' => 3,
+                    'max' => 16,
+                ],
+            ],
+            'server-search' => [
+                [
+                    'key' => 'placeholder',
+                    'label' => 'Search Modal Hint',
+                    'type' => 'text',
+                    'default' => 'Search servers by name, node, or ID...',
+                ],
+            ],
+            'cloudflare-turnstile' => [
+                [
+                    'key' => 'siteKey',
+                    'label' => 'Turnstile Site Key',
+                    'type' => 'text',
+                    'default' => '',
+                    'placeholder' => '0x4AAAAAAA...',
+                ],
+                [
+                    'key' => 'secretKey',
+                    'label' => 'Turnstile Secret Key',
+                    'type' => 'password',
+                    'default' => '',
+                    'secret' => true,
+                    'placeholder' => 'Stored server-side only',
+                ],
+                [
+                    'key' => 'theme',
+                    'label' => 'Widget Theme',
+                    'type' => 'select',
+                    'default' => 'dark',
+                    'options' => [
+                        'dark' => 'Dark',
+                        'light' => 'Light',
+                        'auto' => 'Auto',
+                    ],
+                ],
+            ],
+            'discord-bot-addon' => [
+                [
+                    'key' => 'botToken',
+                    'label' => 'Discord Bot Token',
+                    'type' => 'password',
+                    'default' => '',
+                    'secret' => true,
+                    'placeholder' => 'Stored server-side only',
+                ],
+                [
+                    'key' => 'guildId',
+                    'label' => 'Guild / Server ID',
+                    'type' => 'text',
+                    'default' => '',
+                    'placeholder' => '123456789012345678',
+                ],
+                [
+                    'key' => 'webhookUrl',
+                    'label' => 'Status Webhook URL',
+                    'type' => 'password',
+                    'default' => '',
+                    'secret' => true,
+                    'placeholder' => 'https://discord.com/api/webhooks/...',
+                ],
+            ],
+            'ai-assistant' => [
+                [
+                    'key' => 'provider',
+                    'label' => 'AI Provider',
+                    'type' => 'select',
+                    'default' => 'gemini',
+                    'options' => [
+                        'gemini' => 'Google Gemini',
+                        'openai' => 'OpenAI',
+                        'anthropic' => 'Anthropic',
+                        'openrouter' => 'OpenRouter',
+                    ],
+                ],
+                [
+                    'key' => 'model',
+                    'label' => 'Model Name',
+                    'type' => 'text',
+                    'default' => '',
+                    'placeholder' => 'gemini-2.5-flash',
+                ],
+                [
+                    'key' => 'apiKey',
+                    'label' => 'Provider API Key',
+                    'type' => 'password',
+                    'default' => '',
+                    'secret' => true,
+                    'placeholder' => 'Stored server-side only',
+                ],
+            ],
+            'google-drive-backups' => [
+                [
+                    'key' => 'clientId',
+                    'label' => 'OAuth Client ID',
+                    'type' => 'text',
+                    'default' => '',
+                ],
+                [
+                    'key' => 'clientSecret',
+                    'label' => 'OAuth Client Secret',
+                    'type' => 'password',
+                    'default' => '',
+                    'secret' => true,
+                ],
+                [
+                    'key' => 'folderId',
+                    'label' => 'Destination Drive Folder ID',
+                    'type' => 'text',
+                    'default' => '',
+                ],
+            ],
+            'subdomain-manager' => [
+                [
+                    'key' => 'baseDomain',
+                    'label' => 'Base Domain',
+                    'type' => 'text',
+                    'default' => '',
+                    'placeholder' => 'mc.example.com',
+                ],
+                [
+                    'key' => 'zoneId',
+                    'label' => 'Cloudflare Zone ID',
+                    'type' => 'text',
+                    'default' => '',
+                ],
+                [
+                    'key' => 'apiToken',
+                    'label' => 'Cloudflare API Token',
+                    'type' => 'password',
+                    'default' => '',
+                    'secret' => true,
+                ],
+            ],
+        ];
+
+        $out = [];
+        foreach (self::all() as $item) {
+            $id = $item['id'];
+            $out[$id] = $specific[$id] ?? $defaultFallback;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Map of addonId => list of secret field keys that must never leak to browser SiteConfiguration.
+     */
+    public static function secretConfigKeys(): array
+    {
+        $secrets = [];
+        foreach (self::configSchemas() as $addonId => $fields) {
+            foreach ($fields as $field) {
+                if (!empty($field['secret'])) {
+                    $secrets[$addonId][] = $field['key'];
+                }
+            }
+        }
+
+        return $secrets;
     }
 }

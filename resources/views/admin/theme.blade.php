@@ -851,6 +851,15 @@
             document.querySelectorAll('.hp-tab-panel').forEach(function (p) { p.style.display = p.getAttribute('data-panel') === target ? 'block' : 'none'; });
         };
     });
+    (function activateQueryTab() {
+        try {
+            var qt = new URLSearchParams(window.location.search).get('tab');
+            if (qt) {
+                var btn = document.querySelector('.hp-rail-btn[data-tab="' + qt.replace(/[^a-z]/gi, '') + '"]');
+                if (btn) btn.click();
+            }
+        } catch (e) {}
+    })();
 
     document.querySelectorAll('[data-logo-mode]').forEach(function (btn) {
         btn.onclick = function () { PREFS.logoMode = btn.getAttribute('data-logo-mode'); setDirty(true); render(); };
