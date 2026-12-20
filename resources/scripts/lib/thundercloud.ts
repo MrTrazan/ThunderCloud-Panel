@@ -27,8 +27,7 @@ export interface HyperPreset {
 }
 
 /**
- * Exact 17 preset color swatches from Hyper V1 Showcase (Lv0k_uVD9rQ),
- * in the exact 6 + 6 + 5 grid order displayed in Panel Settings & Admin Theme.
+ * 17 preset color swatches in the 6 + 6 + 5 grid order displayed in Admin Theme.
  */
 export const HYPER_PRESETS: readonly HyperPreset[] = [
     { id: 'red', label: 'Red', primary: '#ef4444', hover: '#dc2626' },

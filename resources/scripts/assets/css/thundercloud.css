@@ -1254,10 +1254,6 @@ html[data-privacy='true'] code:hover {
     background: var(--hp-primary-hover);
 }
 
-/* ==========================================================================
-   Hyper V1 3D Spinning Flip Server Cards & Motion Animations
-   (Matched 100% to Lv0k_uVD9rQ at 00:07.5 - 00:17.5)
-   ========================================================================== */
 .hp-flip-card {
     perspective: 1200px;
     -webkit-perspective: 1200px;
