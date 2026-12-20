@@ -17,6 +17,8 @@ Route::post('/theme/upload', [Admin\HyperThemeController::class, 'uploadLogo'])-
 Route::post('/theme/upload-bg', [Admin\HyperThemeController::class, 'uploadBg'])->name('admin.theme.uploadBg');
 Route::get('/addons', [Admin\HyperThemeController::class, 'addons'])->name('admin.addons');
 Route::post('/addons', [Admin\HyperThemeController::class, 'saveAddons'])->name('admin.addons.save');
+Route::get('/update', [Admin\HyperUpdateController::class, 'index'])->name('admin.update');
+Route::post('/update/check', [Admin\HyperUpdateController::class, 'check'])->name('admin.update.check');
 
 /*
 |--------------------------------------------------------------------------

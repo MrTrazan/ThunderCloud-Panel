@@ -41,8 +41,9 @@ sudo ufw allow 2022/tcp
 ## 3. Post-Install Checklist & Routes
 1. **Admin Panel**: Sign in as a `rootAdmin` account and click the top-right **Settings Gear** icon (or open `/admin`). Non-admin users never see the Gear icon and are blocked server-side by `AdminAuthenticate`.
 2. **Admin Theme**: `/admin/theme` — database-backed (`settings::hyper:prefs`) logo mode (`Artwork only`, `Text only`, `Artwork and text`), dark/light logo upload, 17 Hyper V1 preset colors + custom hex, aurora/stars/3D globe toggles, custom background image/video, Discord/Billing/Knowledgebase links, and footer copyright text.
-3. **Addon Settings**: `/admin/addons` — global toggles for `Allow Username Change`, `Allow Email Change`, `User Registration` (enforced server-side on `/auth/register`), `3D Flip Server Cards`, `Server Sorter Bar`, `Demo Mode`, and `Cloudflare Turnstile` placeholders.
-4. **Monitoring & Logs**:
+3. **Addon Manager**: `/admin/addons` — global toggles for `Allow Username Change`, `Allow Email Change`, `User Registration` (enforced server-side on `/auth/register`), `3D Flip Server Cards`, `Server Sorter Bar`, `Demo Mode`, and `Cloudflare Turnstile` placeholders.
+4. **PANEL-UPDATE**: `/admin/update` — compares your installed build / `.thundercloud-version` stamp against `https://github.com/MrTrazan/ThunderCloud-Panel` (`main` branch).
+5. **Monitoring & Logs**:
    - **Admin Logs**: `/admin/logs/admin` — filterable audit log stream (`admin:theme.*`, `admin:addons.*`, `admin:server.create`, and activity events)
    - **Server Overloads**: `/admin/overloads` — live CPU/RAM/Disk threshold monitor across nodes with fast Wings timeouts and 15s caching
    - **Server Create Logs**: `/admin/logs/servers` — creation history with creator metadata, node/address, limits, and status

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="${REPO_URL:-https://github.com/MrTrazan/ThunderCloud-Dihhhhhhhh-Panel.git}"
+REPO_URL="${REPO_URL:-https://github.com/MrTrazan/ThunderCloud-Panel.git}"
 REPO_BRANCH="${REPO_BRANCH:-main}"
 PANEL_DIR="${PANEL_DIR:-/var/www/pterodactyl}"
 PHP_VERSION="8.3"
@@ -93,6 +93,40 @@ ensure_service() {
   else
     service "${svc}" start 2>/dev/null || true
   fi
+}
+
+write_version_stamp() {
+  local src_dir="${1:-${PANEL_DIR}}"
+  local install_source="${2:-installer}"
+  local commit=""
+  local msg=""
+  local cdate=""
+  if [[ -d "${src_dir}/.git" ]] && command -v git >/dev/null 2>&1; then
+    commit="$(git -C "${src_dir}" rev-parse HEAD 2>/dev/null || true)"
+    msg="$(git -C "${src_dir}" log -1 --pretty=%s 2>/dev/null || true)"
+    cdate="$(git -C "${src_dir}" log -1 --pretty=%cI 2>/dev/null || true)"
+  elif command -v curl >/dev/null 2>&1 && command -v php >/dev/null 2>&1; then
+    local api_json=""
+    api_json="$(curl -fsSL --connect-timeout 5 --max-time 10 -H "User-Agent: ThunderCloud-Installer" "https://api.github.com/repos/MrTrazan/ThunderCloud-Panel/commits/${REPO_BRANCH}" 2>/dev/null || true)"
+    if [[ -n "${api_json}" ]]; then
+      commit="$(php -r '$d=json_decode($argv[1],true); echo $d["sha"] ?? "";' "${api_json}" 2>/dev/null || true)"
+      msg="$(php -r '$d=json_decode($argv[1],true); echo strtok((string)($d["commit"]["message"] ?? ""), "\r\n");' "${api_json}" 2>/dev/null || true)"
+      cdate="$(php -r '$d=json_decode($argv[1],true); echo $d["commit"]["author"]["date"] ?? "";' "${api_json}" 2>/dev/null || true)"
+    fi
+  fi
+  php -r '
+    $out = [
+      "commit" => $argv[1],
+      "short_commit" => $argv[1] !== "" ? substr($argv[1], 0, 7) : "",
+      "message" => $argv[2],
+      "commit_date" => $argv[3],
+      "installed_at" => gmdate("c"),
+      "branch" => $argv[4],
+      "repo" => "https://github.com/MrTrazan/ThunderCloud-Panel",
+      "source" => $argv[5],
+    ];
+    file_put_contents($argv[6] . "/.thundercloud-version", json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
+  ' "${commit}" "${msg}" "${cdate}" "${REPO_BRANCH}" "${install_source}" "${PANEL_DIR}" || true
 }
 
 MYSQL_SOCK=""
@@ -375,11 +409,22 @@ if [[ -f "${PANEL_DIR}/.env" ]]; then
 
   if [[ -d "${PANEL_DIR}/.git" ]]; then
     log_act "Running: git fetch & pull origin ${REPO_BRANCH}"
+    git -C "${PANEL_DIR}" remote set-url origin "${REPO_URL}" || true
     git fetch origin "${REPO_BRANCH}"
     git checkout "${REPO_BRANCH}"
     git pull --ff-only origin "${REPO_BRANCH}"
+    write_version_stamp "${PANEL_DIR}" "git-update"
   else
-    echo "Warning: ${PANEL_DIR} is not a git repo; skipping git pull." >&2
+    log_act "Pulling latest tarball from GitHub (${REPO_URL})..."
+    TARBALL_URL="https://github.com/MrTrazan/ThunderCloud-Panel/archive/refs/heads/${REPO_BRANCH}.tar.gz"
+    TMP_UPD_DIR="$(mktemp -d)"
+    if curl -fSL --connect-timeout 15 --max-time 120 "${TARBALL_URL}" | tar -xz --strip-components=1 -C "${TMP_UPD_DIR}"; then
+      tar -C "${TMP_UPD_DIR}" --exclude='./.env' --exclude='./storage' --exclude='./bootstrap/cache' --exclude='./public/themes/thundercloud/uploads' --exclude='./node_modules' --exclude='./.git' -cf - . | tar -C "${PANEL_DIR}" -xf -
+      write_version_stamp "${PANEL_DIR}" "github-tarball-update"
+    else
+      echo "Warning: Could not download ${TARBALL_URL}; running Composer/artisan/repair steps on existing files." >&2
+    fi
+    rm -rf "${TMP_UPD_DIR}"
   fi
 
   step "Installing PHP packages (Composer)" "~20-60s"
@@ -425,6 +470,7 @@ if [[ -f "${PANEL_DIR}/.env" ]]; then
   echo "  Admin Panel:    /admin"
   echo "  Admin Theme:    /admin/theme"
   echo "  Addon Manager:  /admin/addons"
+  echo "  PANEL-UPDATE:   /admin/update"
   echo "  Monitoring:     /admin/logs/admin | /admin/overloads | /admin/logs/servers"
   exit 0
 fi
@@ -509,15 +555,19 @@ step "Preparing ThunderCloud panel in ${PANEL_DIR}" "~5-30s"
 mkdir -p "${PANEL_DIR}"
 if [[ -n "${SCRIPT_DIR}" && "${SCRIPT_DIR}" == "${PANEL_DIR}" ]]; then
   log_act "Already inside ${PANEL_DIR} — using existing files"
+  write_version_stamp "${PANEL_DIR}" "local-install"
 elif [[ -n "${SCRIPT_DIR}" && -f "${SCRIPT_DIR}/artisan" && "${SCRIPT_DIR}" != "${PANEL_DIR}" ]]; then
   log_act "Copying panel files: ${SCRIPT_DIR} -> ${PANEL_DIR} (excluding node_modules, .git, logs)"
   tar -C "${SCRIPT_DIR}" --exclude='./node_modules' --exclude='./.git' --exclude='./storage/logs/*.log' -cf - . | tar -C "${PANEL_DIR}" -xf -
+  write_version_stamp "${SCRIPT_DIR}" "local-copy"
 elif [[ -f "${PANEL_DIR}/artisan" ]]; then
   log_act "Reusing existing panel files in ${PANEL_DIR}"
   if [[ -d "${PANEL_DIR}/.git" && ! -f "${PANEL_DIR}/.env.example" ]]; then
     log_act "Pulling latest repo files into ${PANEL_DIR}..."
+    git -C "${PANEL_DIR}" remote set-url origin "${REPO_URL}" || true
     GIT_TERMINAL_PROMPT=0 timeout 60 git -C "${PANEL_DIR}" pull --ff-only origin "${REPO_BRANCH}" || true
   fi
+  write_version_stamp "${PANEL_DIR}" "reuse-install"
 else
   if [[ -d "${PANEL_DIR}" && ! -f "${PANEL_DIR}/artisan" ]]; then
     log_act "Cleaning incomplete directory: ${PANEL_DIR}"
@@ -529,14 +579,17 @@ else
     log_act "git clone failed or timed out — trying GitHub tarball download via curl..."
     rm -rf "${PANEL_DIR}"
     mkdir -p "${PANEL_DIR}"
-    TARBALL_URL="https://github.com/MrTrazan/ThunderCloud-Dihhhhhhhh-Panel/archive/refs/heads/${REPO_BRANCH}.tar.gz"
+    TARBALL_URL="https://github.com/MrTrazan/ThunderCloud-Panel/archive/refs/heads/${REPO_BRANCH}.tar.gz"
     if ! curl -fSL --connect-timeout 15 --max-time 120 "${TARBALL_URL}" | tar -xz --strip-components=1 -C "${PANEL_DIR}"; then
       echo "" >&2
       echo "ERROR: Could not download ${REPO_URL}." >&2
       echo "If the repo is PRIVATE, make it Public or run with a GitHub token:" >&2
-      echo "  REPO_URL=https://YOUR_TOKEN@github.com/MrTrazan/ThunderCloud-Dihhhhhhhh-Panel.git bash install.sh" >&2
+      echo "  REPO_URL=https://YOUR_TOKEN@github.com/MrTrazan/ThunderCloud-Panel.git bash install.sh" >&2
       exit 1
     fi
+    write_version_stamp "${PANEL_DIR}" "github-tarball"
+  else
+    write_version_stamp "${PANEL_DIR}" "git-clone"
   fi
 fi
 
@@ -636,6 +689,7 @@ echo "  Register:         ${APP_URL}/auth/register"
 echo "  Admin Panel:      ${APP_URL}/admin"
 echo "  Admin Theme:      ${APP_URL}/admin/theme"
 echo "  Addon Manager:    ${APP_URL}/admin/addons"
+echo "  PANEL-UPDATE:     ${APP_URL}/admin/update"
 echo "  Admin Logs:       ${APP_URL}/admin/logs/admin"
 echo "  Server Overloads: ${APP_URL}/admin/overloads"
 echo "  Server Logs:      ${APP_URL}/admin/logs/servers"

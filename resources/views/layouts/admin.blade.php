@@ -81,6 +81,11 @@
                     </a>
                     <div class="navbar-custom-menu">
                         <ul class="nav navbar-nav">
+                            <li>
+                                <a href="{{ route('admin.update', ['check' => 1]) }}" data-toggle="tooltip" data-placement="bottom" title="Check GitHub Updates" style="font-weight:700;color:var(--hp-primary,#f43f5e) !important;">
+                                    <i class="fa fa-cloud-download"></i> <span class="hidden-xs">PANEL-UPDATE</span>
+                                </a>
+                            </li>
                             <li class="user-menu">
                                 <a href="{{ route('account') }}">
                                     <img src="https://www.gravatar.com/avatar/{{ md5(strtolower(Auth::user()->email)) }}?s=160" class="user-image" alt="User Image">
@@ -110,6 +115,11 @@
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.api') ?: 'active' }}">
                             <a href="{{ route('admin.api.index')}}">
                                 <i class="fa fa-gamepad"></i> <span>Application API</span>
+                            </a>
+                        </li>
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.update') ?: 'active' }}">
+                            <a href="{{ route('admin.update', ['check' => 1]) }}">
+                                <i class="fa fa-cloud-download"></i> <span>PANEL-UPDATE</span>
                             </a>
                         </li>
                         <li class="header">APPEARANCE &amp; ADDONS</li>

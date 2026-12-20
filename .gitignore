@@ -33,4 +33,5 @@ resources/lang/locales.js
 
 /public/build
 /public/hot
+/.thundercloud-version
 result
