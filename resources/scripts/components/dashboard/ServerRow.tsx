@@ -225,7 +225,7 @@ export default ({
                     onClick={(e) => sendPower(e, 'restart')}
                 >
                     <RotateCwOutlineIcon size={11} />
-                    RESET
+                    RESTART
                 </button>
             </div>
             <Link

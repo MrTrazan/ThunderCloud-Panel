@@ -282,7 +282,7 @@ export default function ServerHeaderBar() {
                                 onClick={() => sendState('restart')}
                             >
                                 <RotateCwOutlineIcon size={11} />
-                                RESET
+                                RESTART
                             </button>
                         </Can>
                     </div>

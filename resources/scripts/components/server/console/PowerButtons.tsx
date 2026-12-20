@@ -84,7 +84,7 @@ export default ({ className }: PowerButtonProps) => {
                     onClick={onButtonClick.bind(this, 'restart')}
                 >
                     <RotateCwOutlineIcon size={14} />
-                    RESET
+                    RESTART
                 </button>
             </Can>
         </div>

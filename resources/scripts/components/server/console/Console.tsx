@@ -72,13 +72,21 @@ export default () => {
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [prefs] = useHyperPrefs();
     const [noiseFilter, setNoiseFilter] = useState('');
+    const [replaceRule, setReplaceRule] = usePersistedState<string>(`${serverId}:console_replace`, '');
     const [copyLabel, setCopyLabel] = useState('Copy Log');
     const noiseFilterRef = useRef('');
+    const replaceRuleRef = useRef('');
     const logBufferRef = useRef<string[]>([]);
+
+    const textReplacerEnabled = Boolean(prefs.addons.catalog?.['console-text-replacer']);
 
     useEffect(() => {
         noiseFilterRef.current = noiseFilter;
     }, [noiseFilter]);
+
+    useEffect(() => {
+        replaceRuleRef.current = replaceRule || '';
+    }, [replaceRule]);
     const zIndex = `
     .xterm-search-bar__addon {
         z-index: 10;
@@ -99,7 +107,17 @@ export default () => {
         if (filters.length > 0 && filters.some((f) => plain.toLowerCase().includes(f))) {
             return;
         }
-        terminal.writeln((prelude ? TERMINAL_PRELUDE : '') + clean + '\u001b[0m');
+        let outputLine = clean;
+        const rule = replaceRuleRef.current.trim();
+        if (rule.includes('=>')) {
+            const [rawFrom, ...rest] = rule.split('=>');
+            const from = rawFrom.trim();
+            const to = rest.join('=>').trim();
+            if (from) {
+                outputLine = outputLine.split(from).join(to);
+            }
+        }
+        terminal.writeln((prelude ? TERMINAL_PRELUDE : '') + outputLine + '\u001b[0m');
     };
 
     const handleCopyLogs = async () => {
@@ -218,7 +236,7 @@ export default () => {
     return (
         <div className={classNames(styles.terminal, 'relative')}>
             <SpinnerOverlay visible={!connected} size={'large'} />
-            {(prefs.addons.consoleFilters || prefs.addons.pasteRsSharing) && (
+            {(prefs.addons.consoleFilters || prefs.addons.pasteRsSharing || textReplacerEnabled) && (
                 <div
                     style={{
                         display: 'flex',
@@ -231,24 +249,40 @@ export default () => {
                         flexWrap: 'wrap',
                     }}
                 >
-                    {prefs.addons.consoleFilters ? (
-                        <input
-                            type={'text'}
-                            value={noiseFilter}
-                            onChange={(e) => setNoiseFilter(e.target.value)}
-                            placeholder={'Console Filter: hide lines containing (comma-separated)...'}
-                            aria-label={'Console noise filter'}
-                            style={{
-                                height: '36px',
-                                padding: '0 12px',
-                                fontSize: '13.5px',
-                                flex: '1 1 240px',
-                                maxWidth: '460px',
-                            }}
-                        />
-                    ) : (
-                        <span />
-                    )}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 280px', flexWrap: 'wrap' }}>
+                        {prefs.addons.consoleFilters && (
+                            <input
+                                type={'text'}
+                                value={noiseFilter}
+                                onChange={(e) => setNoiseFilter(e.target.value)}
+                                placeholder={'Console Filter: hide lines containing (comma-separated)...'}
+                                aria-label={'Console noise filter'}
+                                style={{
+                                    height: '36px',
+                                    padding: '0 12px',
+                                    fontSize: '13.5px',
+                                    flex: '1 1 240px',
+                                    maxWidth: '420px',
+                                }}
+                            />
+                        )}
+                        {textReplacerEnabled && (
+                            <input
+                                type={'text'}
+                                value={replaceRule || ''}
+                                onChange={(e) => setReplaceRule(e.target.value)}
+                                placeholder={'Replace: old => new'}
+                                aria-label={'Console text replacer'}
+                                title={'Swap text in console output using format: old => new'}
+                                style={{
+                                    height: '36px',
+                                    padding: '0 12px',
+                                    fontSize: '13.5px',
+                                    flex: '0 1 230px',
+                                }}
+                            />
+                        )}
+                    </div>
                     {prefs.addons.pasteRsSharing && (
                         <button
                             type={'button'}
