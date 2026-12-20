@@ -7,8 +7,10 @@ use Illuminate\Http\Response;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Http\JsonResponse;
 use Pterodactyl\Facades\Activity;
+use Pterodactyl\Support\HyperThemeDefaults;
 use Illuminate\Support\Facades\RateLimiter;
 use Pterodactyl\Services\Users\UserUpdateService;
+use Pterodactyl\Contracts\Repository\SettingsRepositoryInterface;
 use Pterodactyl\Transformers\Api\Client\AccountTransformer;
 use Pterodactyl\Http\Requests\Api\Client\Account\UpdateEmailRequest;
 use Pterodactyl\Http\Requests\Api\Client\Account\UpdatePasswordRequest;
@@ -41,6 +43,13 @@ class AccountController extends ClientApiController
      */
     public function updateEmail(UpdateEmailRequest $request): JsonResponse
     {
+        $prefs = HyperThemeDefaults::safeRead(app(SettingsRepositoryInterface::class));
+        if (empty($prefs['addons']['allowEmailChange'])) {
+            return new JsonResponse([
+                'errors' => [['code' => 'Forbidden', 'status' => '403', 'detail' => 'Email changes are currently disabled by an administrator.']],
+            ], 403);
+        }
+
         $user = $request->user();
         // Only allow a user to change their email three times in the span
         // of 24 hours. This prevents malicious users from trying to find

@@ -47,7 +47,7 @@
                         if (/^#[0-9a-fA-F]{6}$/.test(c.background)) {
                             document.documentElement.style.setProperty('--hp-bg', c.background);
                         }
-                        if (prefs && typeof prefs.fontFamily === 'string' && prefs.fontFamily) {
+                        if (prefs && typeof prefs.fontFamily === 'string' && /^[A-Za-z0-9 ]{1,40}$/.test(prefs.fontFamily)) {
                             document.documentElement.style.setProperty('--hp-font', "'" + prefs.fontFamily + "', 'Poppins', system-ui, sans-serif");
                             if (prefs.fontFamily !== 'Poppins') {
                                 var fl = document.createElement('link');

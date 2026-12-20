@@ -8,6 +8,7 @@ import PageHeader from '@/components/elements/PageHeader';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import MessageBox from '@/components/MessageBox';
 import { useLocation } from 'react-router-dom';
+import { useHyperPrefs } from '@/lib/thundercloud';
 
 function AccountCard({
     icon,
@@ -43,6 +44,7 @@ function AccountCard({
 
 export default () => {
     const { state } = useLocation<undefined | { twoFactorRedirect?: boolean }>();
+    const [prefs] = useHyperPrefs();
 
     return (
         <PageContentBlock title={'Account Overview'}>
@@ -67,7 +69,13 @@ export default () => {
                     subtitle={'Manage your account email address'}
                     flashKey={'account:email'}
                 >
-                    <UpdateEmailAddressForm />
+                    {prefs.addons.allowEmailChange ? (
+                        <UpdateEmailAddressForm />
+                    ) : (
+                        <p style={{ fontSize: '13px', color: 'var(--hp-text-muted)', margin: 0, lineHeight: 1.5 }}>
+                            Email changes are currently disabled by an administrator in Addon Manager.
+                        </p>
+                    )}
                 </AccountCard>
 
                 <AccountCard

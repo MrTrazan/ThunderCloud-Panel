@@ -59,7 +59,7 @@
                         root.setAttribute('data-privacy', uiPrefs.privacyMode ? 'true' : 'false');
                         root.setAttribute('data-sidebar', uiPrefs.sidebarCollapsed ? 'collapsed' : 'expanded');
                         root.setAttribute('data-effect', prefs.showEffect === false ? 'false' : 'true');
-                        if (prefs.fontFamily && (!prefs.addons || prefs.addons.customFonts !== false)) {
+                        if (typeof prefs.fontFamily === 'string' && /^[A-Za-z0-9 ]{1,40}$/.test(prefs.fontFamily) && (!prefs.addons || prefs.addons.customFonts !== false)) {
                             root.style.setProperty('--hp-font', "'" + prefs.fontFamily + "', 'Poppins', 'IBM Plex Sans', system-ui, sans-serif");
                             if (prefs.fontFamily !== 'Poppins') {
                                 var fl = document.createElement('link');

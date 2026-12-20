@@ -679,7 +679,7 @@
     }
 
     function applyFont(fontName) {
-        var name = fontName || 'Poppins';
+        var name = (typeof fontName === 'string' && /^[A-Za-z0-9 ]{1,40}$/.test(fontName)) ? fontName : 'Poppins';
         document.documentElement.style.setProperty('--hp-font', "'" + name + "', 'Poppins', system-ui, sans-serif");
         if (name !== 'Poppins') {
             var id = 'hp-preview-google-font';
@@ -714,9 +714,11 @@
         });
         document.getElementById('hp-logo-url').value = PREFS.logoUrl || '';
         document.getElementById('hp-logo-light-url').value = PREFS.logoLightUrl || '';
-        document.getElementById('hp-primary-hex').value = PREFS.colors.primary || '#f43f5e';
+        var pHexEl = document.getElementById('hp-primary-hex');
+        if (document.activeElement !== pHexEl) pHexEl.value = PREFS.colors.primary || '#f43f5e';
         document.getElementById('hp-primary-picker').value = PREFS.colors.primary || '#f43f5e';
-        document.getElementById('hp-bg-hex').value = PREFS.colors.background || '#0c0a09';
+        var bHexEl = document.getElementById('hp-bg-hex');
+        if (document.activeElement !== bHexEl) bHexEl.value = PREFS.colors.background || '#0c0a09';
         document.getElementById('hp-bg-picker').value = PREFS.colors.background || '#0c0a09';
         document.getElementById('hp-custom-bg-url').value = PREFS.customBgUrl || '';
         document.getElementById('hp-custom-bg-type').value = PREFS.customBgType || 'image';
@@ -875,8 +877,10 @@
     bindInput('hp-logo-light-url', function (v) { PREFS.logoLightUrl = v; });
     bindInput('hp-primary-picker', function (v) { PREFS.colors.primary = v; PREFS.colors.primaryHover = v; });
     bindInput('hp-primary-hex', function (v) { if (/^#[0-9a-fA-F]{6}$/.test(v)) { PREFS.colors.primary = v.toLowerCase(); PREFS.colors.primaryHover = v.toLowerCase(); } });
+    document.getElementById('hp-primary-hex').addEventListener('blur', render);
     bindInput('hp-bg-picker', function (v) { PREFS.colors.background = v; });
     bindInput('hp-bg-hex', function (v) { if (/^#[0-9a-fA-F]{6}$/.test(v)) { PREFS.colors.background = v.toLowerCase(); } });
+    document.getElementById('hp-bg-hex').addEventListener('blur', render);
     bindInput('hp-custom-bg-url', function (v) { PREFS.customBgUrl = v; });
     bindInput('hp-bg-opacity', function (v) { PREFS.customBgOpacity = Number(v); });
     bindInput('hp-bg-blur', function (v) { PREFS.customBgBlur = Number(v); });
@@ -993,7 +997,9 @@
     document.getElementById('hp-reset-btn').onclick = function () { persist({ reset: true }, 'Reset to Hyper V1 defaults.'); };
     document.getElementById('hp-export-btn').onclick = function () {
         var blob = new Blob([JSON.stringify(PREFS, null, 2)], { type: 'application/json' });
-        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hyper-theme-config.json'; a.click();
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a'); a.href = url; a.download = 'hyper-theme-config.json'; a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     };
     document.getElementById('hp-import-btn').onclick = function () { document.getElementById('hp-import-file').click(); };
     document.getElementById('hp-import-file').onchange = function (e) {
@@ -1002,8 +1008,10 @@
         r.onload = function () {
             try {
                 var parsed = JSON.parse(r.result);
-                if (parsed && typeof parsed === 'object') {
-                    PREFS = Object.assign({}, PREFS, parsed);
+                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                    var nextColors = Object.assign({}, PREFS.colors, (parsed.colors && typeof parsed.colors === 'object') ? parsed.colors : {});
+                    var nextAddons = Object.assign({}, PREFS.addons, (parsed.addons && typeof parsed.addons === 'object') ? parsed.addons : {});
+                    PREFS = Object.assign({}, PREFS, parsed, { colors: nextColors, addons: nextAddons });
                     setDirty(true); render();
                     document.getElementById('hp-status-msg').textContent = 'Imported config — click Save changes to apply.';
                 }

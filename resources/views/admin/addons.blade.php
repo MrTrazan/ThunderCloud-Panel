@@ -685,7 +685,11 @@
         markDirty();
         renderAll();
     };
-    document.getElementById('hp-turnstile-key').addEventListener('input', function (e) { PREFS.addons.turnstileSiteKey = e.target.value; markDirty(); });
+    document.getElementById('hp-turnstile-key').addEventListener('input', function (e) {
+        PREFS.addons.turnstileSiteKey = e.target.value;
+        PREFS.addons.configs['cloudflare-turnstile'] = Object.assign({}, PREFS.addons.configs['cloudflare-turnstile'] || {}, { siteKey: e.target.value });
+        markDirty();
+    });
     document.getElementById('hp-am-notice-title').addEventListener('input', function (e) { PREFS.noticeTitle = e.target.value; markDirty(); });
     document.getElementById('hp-am-notice-body').addEventListener('input', function (e) { PREFS.noticeBody = e.target.value; markDirty(); });
     document.getElementById('hp-am-notice-type').addEventListener('change', function (e) { PREFS.noticeType = e.target.value; markDirty(); });
@@ -695,7 +699,12 @@
         activeDrawerItem = item;
         var saved = (PREFS.addons.configs && PREFS.addons.configs[item.id]) || {};
         var schema = CONFIG_SCHEMAS[item.id] || [];
-        activeDrawerDraft = {};
+        activeDrawerDraft = {
+            _enabled: getState(item),
+            _noticeType: PREFS.noticeType || 'info',
+            _noticeTitle: PREFS.noticeTitle || '',
+            _noticeBody: PREFS.noticeBody || '',
+        };
         schema.forEach(function (field) {
             if (Object.prototype.hasOwnProperty.call(saved, field.key)) {
                 activeDrawerDraft[field.key] = saved[field.key];
@@ -703,7 +712,7 @@
                 activeDrawerDraft[field.key] = field.default;
             }
         });
-        if (item.id === 'cloudflare-turnstile' && !activeDrawerDraft.siteKey && PREFS.addons.turnstileSiteKey) {
+        if (item.id === 'cloudflare-turnstile' && PREFS.addons.turnstileSiteKey) {
             activeDrawerDraft.siteKey = PREFS.addons.turnstileSiteKey;
         }
 
@@ -732,16 +741,14 @@
         // Enable / Disable Toggle
         var enRow = document.createElement('div');
         enRow.className = 'hp-am-cfg-row';
-        var isOn = getState(item);
+        var isOn = !!activeDrawerDraft._enabled;
         enRow.innerHTML = '<div><div style="font-size:14px;font-weight:600;color:#fff;">Addon Enabled</div><div style="font-size:12px;color:#a1a1aa;">Toggle this addon on or off panel-wide</div></div>' +
             '<button type="button" class="hp-switch" id="hp-cfg-enabled-sw" data-on="' + (isOn ? 'true' : 'false') + '"><span class="hp-switch-thumb"></span></button>';
         var swBtn = enRow.querySelector('#hp-cfg-enabled-sw');
         swBtn.onclick = function () {
             var next = swBtn.getAttribute('data-on') !== 'true';
             swBtn.setAttribute('data-on', next ? 'true' : 'false');
-            PREFS.addons.catalog[item.id] = next;
-            if (item.configKey) PREFS.addons[item.configKey] = next;
-            if (item.id === 'dashboard-notices') PREFS.noticeEnabled = next;
+            activeDrawerDraft._enabled = next;
         };
         body.appendChild(enRow);
 
@@ -753,12 +760,12 @@
                 '<div class="hp-cfg-field"><label class="hp-cfg-label">Notice Style</label><select class="hp-cfg-input" id="hp-d-ntype"><option value="info">Info</option><option value="success">Success</option><option value="warning">Warning</option><option value="danger">Alert</option></select></div>' +
                 '<div class="hp-cfg-field"><label class="hp-cfg-label">Notice Title</label><input type="text" class="hp-cfg-input" id="hp-d-ntitle" placeholder="Scheduled Maintenance"></div>' +
                 '<div class="hp-cfg-field"><label class="hp-cfg-label">Notice Message</label><textarea class="hp-cfg-input" id="hp-d-nbody" placeholder="Short announcement for all clients..."></textarea></div>';
-            noticeWrap.querySelector('#hp-d-ntype').value = PREFS.noticeType || 'info';
-            noticeWrap.querySelector('#hp-d-ntitle').value = PREFS.noticeTitle || '';
-            noticeWrap.querySelector('#hp-d-nbody').value = PREFS.noticeBody || '';
-            noticeWrap.querySelector('#hp-d-ntype').onchange = function (e) { PREFS.noticeType = e.target.value; };
-            noticeWrap.querySelector('#hp-d-ntitle').oninput = function (e) { PREFS.noticeTitle = e.target.value; };
-            noticeWrap.querySelector('#hp-d-nbody').oninput = function (e) { PREFS.noticeBody = e.target.value; };
+            noticeWrap.querySelector('#hp-d-ntype').value = activeDrawerDraft._noticeType || 'info';
+            noticeWrap.querySelector('#hp-d-ntitle').value = activeDrawerDraft._noticeTitle || '';
+            noticeWrap.querySelector('#hp-d-nbody').value = activeDrawerDraft._noticeBody || '';
+            noticeWrap.querySelector('#hp-d-ntype').onchange = function (e) { activeDrawerDraft._noticeType = e.target.value; };
+            noticeWrap.querySelector('#hp-d-ntitle').oninput = function (e) { activeDrawerDraft._noticeTitle = e.target.value; };
+            noticeWrap.querySelector('#hp-d-nbody').oninput = function (e) { activeDrawerDraft._noticeBody = e.target.value; };
             body.appendChild(noticeWrap);
         }
 
@@ -897,6 +904,15 @@
     document.getElementById('hp-cfg-save').onclick = function () {
         if (!activeDrawerItem) return;
         var item = activeDrawerItem;
+        var nextEnabled = !!activeDrawerDraft._enabled;
+        PREFS.addons.catalog[item.id] = nextEnabled;
+        if (item.configKey) PREFS.addons[item.configKey] = nextEnabled;
+        if (item.id === 'dashboard-notices') {
+            PREFS.noticeEnabled = nextEnabled;
+            PREFS.noticeType = activeDrawerDraft._noticeType || 'info';
+            PREFS.noticeTitle = activeDrawerDraft._noticeTitle || '';
+            PREFS.noticeBody = activeDrawerDraft._noticeBody || '';
+        }
         var cleaned = {};
         (CONFIG_SCHEMAS[item.id] || []).forEach(function (field) {
             var v = activeDrawerDraft[field.key];

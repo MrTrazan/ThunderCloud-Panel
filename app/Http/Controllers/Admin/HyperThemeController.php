@@ -51,14 +51,20 @@ class HyperThemeController extends Controller
      */
     public function saveTheme(Request $request): JsonResponse
     {
+        $current = HyperThemeDefaults::safeRead($this->settings);
+
         if ($request->boolean('reset')) {
             $next = HyperThemeDefaults::defaults();
+            $next['addons'] = $current['addons'];
+            $next['noticeEnabled'] = $current['noticeEnabled'];
+            $next['noticeTitle'] = $current['noticeTitle'];
+            $next['noticeBody'] = $current['noticeBody'];
+            $next['noticeType'] = $current['noticeType'];
         } else {
             $payload = $request->input('prefs');
             if (!is_array($payload)) {
                 $payload = $request->all();
             }
-            $current = HyperThemeDefaults::safeRead($this->settings);
             $next = HyperThemeDefaults::sanitize($payload, $current);
         }
 
