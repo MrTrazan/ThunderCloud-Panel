@@ -330,11 +330,25 @@ ${listen_ipv6}
     location = /favicon.ico { access_log off; log_not_found off; }
     location = /robots.txt  { access_log off; log_not_found off; }
 
-    location ~* \.(?:css|js|jpg|jpeg|gif|png|webp|ico|svg|woff2?)$ {
-        expires 7d;
+    location ^~ /assets/ {
+        expires 365d;
+        add_header Cache-Control "public, immutable";
         access_log off;
         try_files \$uri =404;
     }
+
+    location ~* \.(?:css|js|jpg|jpeg|gif|png|webp|ico|svg|woff2?)$ {
+        expires 30d;
+        add_header Cache-Control "public";
+        access_log off;
+        try_files \$uri =404;
+    }
+
+    gzip on;
+    gzip_vary on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript image/svg+xml;
 
     server_tokens off;
     access_log off;
@@ -343,7 +357,7 @@ ${listen_ipv6}
     client_max_body_size 100m;
     client_body_timeout 120s;
 
-    sendfile off;
+    sendfile on;
 
     location ~ \.php$ {
         fastcgi_split_path_info ^(.+\.php)(/.+)$;

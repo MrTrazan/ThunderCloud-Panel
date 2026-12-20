@@ -128,13 +128,13 @@ interface GlobePoint {
 
 function buildGlobePoints(mask: Uint8Array): GlobePoint[] {
     const points: GlobePoint[] = [];
-    // Dense crisp latitude/longitude dot lattice matching Hyper V1 globe frames
-    const latStep = 2.6;
+    // Crisply spaced halftone lattice tuned for 60fps UI responsiveness
+    const latStep = 3.2;
     for (let lat = -78; lat <= 78; lat += latStep) {
         const latRad = (lat * Math.PI) / 180;
         const cosLat = Math.cos(latRad);
         const sinLat = Math.sin(latRad);
-        const count = Math.max(10, Math.round(148 * cosLat));
+        const count = Math.max(8, Math.round(116 * cosLat));
         for (let i = 0; i < count; i++) {
             const lon = (i / count) * 360 - 180;
             const lonRad = (lon * Math.PI) / 180;
@@ -207,23 +207,21 @@ export default function HyperBackground() {
         let raf = 0;
         let width = window.innerWidth;
         let height = window.innerHeight;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        let lastFrame = 0;
 
         const resize = () => {
             width = window.innerWidth;
             height = window.innerHeight;
-            canvas.width = Math.floor(width * dpr);
-            canvas.height = Math.floor(height * dpr);
+            canvas.width = width;
+            canvas.height = height;
             canvas.style.width = `${width}px`;
             canvas.style.height = `${height}px`;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         };
         resize();
         window.addEventListener('resize', resize);
 
-        const starCount = isMobile ? 75 : 155;
+        const starCount = isMobile ? 55 : 110;
         const stars: Star[] = Array.from({ length: starCount }, (_, i) => {
-            // Deterministic pseudo-random spread for balanced sky density
             const seed = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
             const frac = (n: number) => n - Math.floor(n);
             const r1 = frac(seed);
@@ -236,12 +234,21 @@ export default function HyperBackground() {
                 alpha: 0.25 + r3 * 0.65,
                 twinkleSpeed: 0.6 + r1 * 1.4,
                 phase: r2 * Math.PI * 2,
-                vx: (r1 - 0.5) * 0.045,
-                vy: -0.02 - r3 * 0.055,
+                vx: (r1 - 0.5) * 0.06,
+                vy: -0.03 - r3 * 0.07,
             };
         });
 
         const draw = (t: number) => {
+            if (starsAnimating && document.hidden) {
+                raf = requestAnimationFrame(draw);
+                return;
+            }
+            if (starsAnimating && lastFrame !== 0 && t - lastFrame < 33) {
+                raf = requestAnimationFrame(draw);
+                return;
+            }
+            lastFrame = t;
             ctx.clearRect(0, 0, width, height);
             for (let i = 0; i < stars.length; i++) {
                 const s = stars[i];
@@ -251,10 +258,8 @@ export default function HyperBackground() {
                 }
                 const pulse = starsAnimating ? 0.55 + 0.45 * Math.sin(t * 0.0012 * s.twinkleSpeed + s.phase) : 1;
                 const a = Math.min(1, s.alpha * pulse);
-                ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(3)})`;
-                ctx.beginPath();
-                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(2)})`;
+                ctx.fillRect(s.x, s.y, s.r * 2, s.r * 2);
             }
             if (starsAnimating) {
                 raf = requestAnimationFrame(draw);
@@ -278,50 +283,69 @@ export default function HyperBackground() {
         let raf = 0;
         let width = window.innerWidth;
         let height = window.innerHeight;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-        const resize = () => {
-            width = window.innerWidth;
-            height = window.innerHeight;
-            canvas.width = Math.floor(width * dpr);
-            canvas.height = Math.floor(height * dpr);
-            canvas.style.width = `${width}px`;
-            canvas.style.height = `${height}px`;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        };
-        resize();
-        window.addEventListener('resize', resize);
+        let lastFrame = 0;
 
         const [pr, pg, pb] = hexToRgbTuple(prefs.colors.primary);
-        const tilt = 0.46; // tilts northern continents gracefully toward viewer
-        const cosTilt = Math.cos(tilt);
-        const sinTilt = Math.sin(tilt);
-        let rot = -0.35;
+        let radius = Math.min(Math.max(width * 0.44, 380), 610);
+        let cx = width * 0.5;
+        let cy = height + radius * 0.61;
+        let aura: CanvasGradient;
+        let coreGrad: CanvasGradient;
 
-        const render = () => {
-            ctx.clearRect(0, 0, width, height);
-
-            // Wide bottom-center hemisphere arc matching hq/login.png & hq/dashboard_grid.png
-            const radius = Math.min(Math.max(width * 0.44, 380), 610);
-            const cx = width * 0.5;
-            const cy = height + radius * 0.61;
-
-            // Smooth luminous outer horizon haze (zero donut ring!)
-            const aura = ctx.createRadialGradient(cx, cy, radius * 0.56, cx, cy, radius * 1.28);
+        const buildGradients = () => {
+            radius = Math.min(Math.max(width * 0.44, 380), 610);
+            cx = width * 0.5;
+            cy = height + radius * 0.61;
+            aura = ctx.createRadialGradient(cx, cy, radius * 0.56, cx, cy, radius * 1.28);
             aura.addColorStop(0, `rgba(${pr}, ${pg}, ${pb}, 0.0)`);
             aura.addColorStop(0.58, `rgba(${pr}, ${pg}, ${pb}, 0.28)`);
             aura.addColorStop(0.74, `rgba(${pr}, ${pg}, ${pb}, 0.18)`);
             aura.addColorStop(1, `rgba(${pr}, ${pg}, ${pb}, 0.0)`);
+
+            coreGrad = ctx.createRadialGradient(cx, cy, radius * 0.22, cx, cy, radius);
+            coreGrad.addColorStop(0, 'rgba(8, 7, 7, 0.96)');
+            coreGrad.addColorStop(0.84, 'rgba(8, 7, 7, 0.88)');
+            coreGrad.addColorStop(1, 'rgba(8, 7, 7, 0.0)');
+        };
+
+        const resize = () => {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            canvas.style.width = `${width}px`;
+            canvas.style.height = `${height}px`;
+            buildGradients();
+        };
+        resize();
+        window.addEventListener('resize', resize);
+
+        const landRgb = `${Math.min(255, pr + 52)}, ${Math.min(255, pg + 48)}, ${Math.min(255, pb + 48)}`;
+        const oceanRgb = `${Math.min(255, pr + 26)}, ${Math.min(255, pg + 24)}, ${Math.min(255, pb + 24)}`;
+        const landStyles = [`rgba(${landRgb}, 0.34)`, `rgba(${landRgb}, 0.56)`, `rgba(${landRgb}, 0.78)`, `rgba(${landRgb}, 0.96)`];
+        const oceanStyles = [`rgba(${oceanRgb}, 0.16)`, `rgba(${oceanRgb}, 0.28)`, `rgba(${oceanRgb}, 0.44)`];
+        const tilt = 0.46;
+        const cosTilt = Math.cos(tilt);
+        const sinTilt = Math.sin(tilt);
+        let rot = -0.35;
+
+        const render = (t: number) => {
+            if (globeAnimating && document.hidden) {
+                raf = requestAnimationFrame(render);
+                return;
+            }
+            if (globeAnimating && lastFrame !== 0 && t - lastFrame < 33) {
+                raf = requestAnimationFrame(render);
+                return;
+            }
+            lastFrame = t;
+            ctx.clearRect(0, 0, width, height);
+
             ctx.fillStyle = aura;
             ctx.beginPath();
             ctx.arc(cx, cy, radius * 1.28, Math.PI * 0.94, Math.PI * 2.06);
             ctx.fill();
 
-            // Pure soft dark core behind the dots so stars behind the planet are occluded cleanly
-            const coreGrad = ctx.createRadialGradient(cx, cy, radius * 0.22, cx, cy, radius);
-            coreGrad.addColorStop(0, 'rgba(8, 7, 7, 0.96)');
-            coreGrad.addColorStop(0.84, 'rgba(8, 7, 7, 0.88)');
-            coreGrad.addColorStop(1, 'rgba(8, 7, 7, 0.0)');
             ctx.fillStyle = coreGrad;
             ctx.beginPath();
             ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -329,6 +353,9 @@ export default function HyperBackground() {
 
             const cosR = Math.cos(rot);
             const sinR = Math.sin(rot);
+            const invRadius = 1 / radius;
+            const landBuckets: number[][] = [[], [], [], []];
+            const oceanBuckets: number[][] = [[], [], []];
 
             for (let i = 0; i < globePoints.length; i++) {
                 const p = globePoints[i];
@@ -347,40 +374,52 @@ export default function HyperBackground() {
 
                 const depth = Math.max(0, Math.min(1, tz));
                 const fadeBottom = Math.max(0, Math.min(1, (height - sy + 28) / (radius * 0.42)));
-                // Stronger rim highlight along the curved upper horizon arc
-                const distNorm = Math.min(1, Math.hypot(sx - cx, sy - cy) / radius);
-                const horizonBoost = Math.pow(distNorm, 2.0) * 0.44;
+                const dx = sx - cx;
+                const dy = sy - cy;
+                const horizonBoost = Math.min(1, (dx * dx + dy * dy) * invRadius * invRadius) * 0.44;
 
                 if (p.isLand) {
-                    const dotSize = 1.55 + depth * 1.55;
-                    const alpha = Math.min(0.98, (0.46 + depth * 0.48 + horizonBoost) * fadeBottom);
-                    ctx.fillStyle = `rgba(${Math.min(255, pr + 52)}, ${Math.min(255, pg + 48)}, ${Math.min(
-                        255,
-                        pb + 48
-                    )}, ${alpha.toFixed(3)})`;
-                    ctx.beginPath();
-                    ctx.arc(sx, sy, dotSize, 0, Math.PI * 2);
-                    ctx.fill();
+                    const size = 2.8 + depth * 2.6;
+                    const alpha = (0.46 + depth * 0.48 + horizonBoost) * fadeBottom;
+                    const bi = alpha > 0.85 ? 3 : alpha > 0.65 ? 2 : alpha > 0.42 ? 1 : 0;
+                    landBuckets[bi].push(sx - size * 0.5, sy - size * 0.5, size);
                 } else {
-                    const dotSize = 1.05 + depth * 0.72;
-                    const alpha = Math.min(0.55, (0.20 + depth * 0.18 + horizonBoost * 0.6) * fadeBottom);
-                    ctx.fillStyle = `rgba(${Math.min(255, pr + 26)}, ${Math.min(255, pg + 24)}, ${Math.min(
-                        255,
-                        pb + 24
-                    )}, ${alpha.toFixed(3)})`;
-                    ctx.beginPath();
-                    ctx.arc(sx, sy, dotSize, 0, Math.PI * 2);
-                    ctx.fill();
+                    const size = 2.0 + depth * 1.4;
+                    const alpha = (0.20 + depth * 0.18 + horizonBoost * 0.6) * fadeBottom;
+                    const bi = alpha > 0.36 ? 2 : alpha > 0.22 ? 1 : 0;
+                    oceanBuckets[bi].push(sx - size * 0.5, sy - size * 0.5, size);
                 }
             }
 
+            for (let b = 0; b < oceanBuckets.length; b++) {
+                const arr = oceanBuckets[b];
+                if (!arr.length) continue;
+                ctx.fillStyle = oceanStyles[b];
+                ctx.beginPath();
+                for (let k = 0; k < arr.length; k += 3) {
+                    ctx.rect(arr[k], arr[k + 1], arr[k + 2], arr[k + 2]);
+                }
+                ctx.fill();
+            }
+
+            for (let b = 0; b < landBuckets.length; b++) {
+                const arr = landBuckets[b];
+                if (!arr.length) continue;
+                ctx.fillStyle = landStyles[b];
+                ctx.beginPath();
+                for (let k = 0; k < arr.length; k += 3) {
+                    ctx.rect(arr[k], arr[k + 1], arr[k + 2], arr[k + 2]);
+                }
+                ctx.fill();
+            }
+
             if (globeAnimating) {
-                rot += 0.0042;
+                rot += 0.008;
                 raf = requestAnimationFrame(render);
             }
         };
 
-        render();
+        render(0);
         return () => {
             cancelAnimationFrame(raf);
             window.removeEventListener('resize', resize);
