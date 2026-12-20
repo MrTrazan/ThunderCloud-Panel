@@ -6,6 +6,7 @@ use Illuminate\View\View;
 use Pterodactyl\Models\Nest;
 use Pterodactyl\Models\Node;
 use Pterodactyl\Models\Location;
+use Pterodactyl\Models\ServerAutoAction;
 use Illuminate\Http\RedirectResponse;
 use Pterodactyl\Facades\Activity;
 use Prologue\Alerts\AlertsMessageBag;
@@ -70,13 +71,23 @@ class CreateServerController extends Controller
      */
     public function store(ServerFormRequest $request): RedirectResponse
     {
-        $data = $request->except(['_token']);
+        $autoAction = $request->input('auto_action', 'none');
+        $autoActionIso = $request->input('auto_action_due_iso');
+        $autoActionLocal = $request->input('auto_action_due_at');
+
+        $data = $request->except(['_token', 'auto_action', 'auto_action_due_at', 'auto_action_due_iso']);
         if (!empty($data['custom_image'])) {
             $data['image'] = $data['custom_image'];
             unset($data['custom_image']);
         }
 
         $server = $this->creationService->handle($data);
+
+        $savedAction = null;
+        try {
+            $savedAction = ServerAutoAction::syncForServer($server, $autoAction, $autoActionIso, $autoActionLocal);
+        } catch (\Throwable) {
+        }
 
         try {
             Activity::event('admin:server.create')
@@ -89,6 +100,8 @@ class CreateServerController extends Controller
                     'memory_mb' => $server->memory,
                     'disk_mb' => $server->disk,
                     'cpu' => $server->cpu,
+                    'auto_action' => $savedAction?->action,
+                    'auto_action_due_at' => $savedAction?->due_at?->toIso8601String(),
                 ])
                 ->log('Created server ' . $server->name);
         } catch (\Throwable) {

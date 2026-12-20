@@ -5,6 +5,7 @@ namespace Pterodactyl\Http\Controllers\Admin\Servers;
 use Illuminate\View\View;
 use Illuminate\Http\Request;
 use Pterodactyl\Models\Server;
+use Pterodactyl\Models\ServerAutoAction;
 use Spatie\QueryBuilder\QueryBuilder;
 use Spatie\QueryBuilder\AllowedFilter;
 use Pterodactyl\Http\Controllers\Controller;
@@ -18,7 +19,11 @@ class ServerController extends Controller
      */
     public function index(Request $request): View
     {
-        $servers = QueryBuilder::for(Server::query()->with('node', 'user', 'allocation'))
+        $with = ['node', 'user', 'allocation'];
+        if (ServerAutoAction::tableAvailable()) {
+            $with[] = 'autoAction';
+        }
+        $servers = QueryBuilder::for(Server::query()->with($with))
             ->allowedFilters([
                 AllowedFilter::exact('owner_id'),
                 AllowedFilter::custom('*', new AdminServerFilter()),

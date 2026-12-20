@@ -9,6 +9,7 @@ use Pterodactyl\Models\Mount;
 use Pterodactyl\Models\Server;
 use Pterodactyl\Models\Database;
 use Pterodactyl\Models\MountServer;
+use Pterodactyl\Models\ServerAutoAction;
 use Illuminate\Http\RedirectResponse;
 use Prologue\Alerts\AlertsMessageBag;
 use Pterodactyl\Exceptions\DisplayException;
@@ -129,6 +130,40 @@ class ServersController extends Controller
         $this->alert->success(trans('admin/server.alerts.suspension_toggled', [
             'status' => $request->input('action') . 'ed',
         ]))->flash();
+
+        return redirect()->route('admin.servers.view.manage', $server->id);
+    }
+
+    /**
+     * Save or clear automatic expiry action (suspend/delete) for a server.
+     */
+    public function updateAutoAction(Request $request, Server $server): RedirectResponse
+    {
+        $validated = $request->validate([
+            'auto_action' => ['required', 'in:none,suspend,delete'],
+            'auto_action_due_at' => ['nullable', 'date'],
+            'auto_action_due_iso' => ['nullable', 'date'],
+        ]);
+
+        if (in_array($validated['auto_action'], ['suspend', 'delete'], true)) {
+            $dueAt = ServerAutoAction::parseDueDate($validated['auto_action_due_iso'] ?? null, $validated['auto_action_due_at'] ?? null);
+            if ($dueAt === null) {
+                return redirect()->route('admin.servers.view.manage', $server->id)
+                    ->withErrors(['auto_action_due_at' => 'Please enter a valid expiry date and time.']);
+            }
+        }
+
+        $saved = ServerAutoAction::syncForServer(
+            $server,
+            $validated['auto_action'],
+            $validated['auto_action_due_iso'] ?? null,
+            $validated['auto_action_due_at'] ?? null
+        );
+
+        $this->alert->success($saved
+            ? 'Auto Action updated (' . ucfirst($saved->action) . ' on ' . $saved->due_at->toDayDateTimeString() . ' UTC).'
+            : 'Auto Action cleared for this server.'
+        )->flash();
 
         return redirect()->route('admin.servers.view.manage', $server->id);
     }

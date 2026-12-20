@@ -5,7 +5,7 @@
 @endsection
 
 @section('content-header')
-    <h1 style="font-size:26px;font-weight:700;">PANEL-UPDATE <small style="font-size:15px;">Check GitHub ({{ $repoSlug }}) against your last installed update.</small></h1>
+    <h1 style="font-size:26px;font-weight:700;">PANEL-UPDATE <small style="font-size:15px;">See if your panel is on the latest build.</small></h1>
     <ol class="breadcrumb" style="font-size:13px;">
         <li><a href="{{ route('admin.index') }}">Admin</a></li>
         <li class="active">PANEL-UPDATE</li>
@@ -84,17 +84,6 @@
     }
     .hp-up-k { color: #a1a1aa; font-weight: 500; }
     .hp-up-v { color: #fff; font-weight: 600; word-break: break-all; }
-    .hp-up-commit {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 11px 14px;
-        border-radius: 10px;
-        background: rgba(9, 8, 9, 0.75);
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        flex-wrap: wrap;
-    }
     .hp-up-cmd {
         background: #080708;
         border: 1px solid rgba(255, 255, 255, 0.1);
@@ -112,12 +101,12 @@
     <div style="display:grid;gap:8px;min-width:240px;">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <span id="hp-up-badge" class="hp-up-badge hp-up-badge--idle">
-                <i class="fa fa-github"></i> Ready to Check
+                <i class="fa fa-github"></i> Ready
             </span>
             <span id="hp-up-checked-at" style="font-size:12.5px;color:#a1a1aa;"></span>
         </div>
         <div id="hp-up-summary" style="font-size:15px;font-weight:600;color:#fff;line-height:1.45;">
-            Click PANEL-UPDATE to check {{ $repoSlug }} ({{ $branch }}) against your installed panel build.
+            Click PANEL-UPDATE to check your installed version against GitHub.
         </div>
     </div>
 
@@ -182,19 +171,9 @@
     </div>
 </div>
 
-<div class="hp-up-card" style="margin-bottom:18px;">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-        <div style="font-size:16px;font-weight:700;color:#fff;">Recent GitHub Updates</div>
-        <span id="hp-up-commit-count" style="font-size:12.5px;color:#a1a1aa;"></span>
-    </div>
-    <div id="hp-up-commits" style="display:grid;gap:8px;">
-        <div style="color:#a1a1aa;font-size:13.5px;">Click <strong>PANEL-UPDATE</strong> to fetch recent commits from GitHub.</div>
-    </div>
-</div>
-
 <div class="hp-up-card">
-    <div style="font-size:16px;font-weight:700;color:#fff;"><i class="fa fa-terminal" style="color:var(--hp-primary);margin-right:8px;"></i>Update Command for Your VDS</div>
-    <p style="margin:0;font-size:13px;color:#a1a1aa;">Run on your VDS as root to pull the latest changes from <code>{{ $repoSlug }}</code> cleanly without touching <code>.env</code>, users, or servers:</p>
+    <div style="font-size:16px;font-weight:700;color:#fff;"><i class="fa fa-terminal" style="color:var(--hp-primary);margin-right:8px;"></i>Update Command</div>
+    <p style="margin:0;font-size:13px;color:#a1a1aa;">Run this command on your VPS to update:</p>
     <div class="hp-up-cmd">curl -fsSL https://raw.githubusercontent.com/MrTrazan/ThunderCloud-Panel/main/install.sh | sudo bash -s -- --update</div>
 </div>
 
@@ -252,32 +231,6 @@
             document.getElementById('hp-gh-date').textContent = fmtDate(data.latest.date);
             document.getElementById('hp-gh-msg').textContent = data.latest.title || data.latest.message || '';
         }
-
-        var list = (data.commits && data.commits.length) ? data.commits : (data.recent_commits || []);
-        var wrap = document.getElementById('hp-up-commits');
-        document.getElementById('hp-up-commit-count').textContent = (data.commits && data.commits.length)
-            ? (data.commits.length + ' pending update commit(s)')
-            : (list.length ? ('Latest ' + list.length + ' commits on main') : '');
-
-        if (!list.length) {
-            wrap.innerHTML = '<div style="color:#a1a1aa;font-size:13.5px;">No commits returned.</div>';
-            return;
-        }
-        var installedSha = (data.installed && data.installed.commit) ? String(data.installed.commit).toLowerCase() : '';
-        wrap.innerHTML = list.map(function (c) {
-            var isCurrent = installedSha && String(c.sha || '').toLowerCase() === installedSha;
-            var tag = isCurrent
-                ? '<span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(34,197,94,0.16);color:#86efac;border:1px solid rgba(34,197,94,0.45);">INSTALLED</span>'
-                : '';
-            return '<div class="hp-up-commit">' +
-                '<div style="min-width:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
-                    '<a href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer" style="font-family:monospace;font-weight:700;color:var(--hp-primary);background:rgba(var(--hp-primary-rgb),0.12);padding:3px 8px;border-radius:6px;">' + esc(c.short_sha) + '</a>' +
-                    '<span style="color:#fff;font-weight:600;font-size:13.5px;">' + esc(c.title) + '</span>' +
-                    tag +
-                '</div>' +
-                '<div style="font-size:12px;color:#a1a1aa;">' + esc(c.author) + ' &middot; ' + esc(fmtDate(c.date)) + '</div>' +
-            '</div>';
-        }).join('');
     }
 
     function runCheck() {
@@ -285,7 +238,7 @@
         var spin = document.getElementById('hp-up-spin');
         btn.disabled = true;
         spin.classList.add('fa-spin');
-        document.getElementById('hp-up-summary').textContent = 'Checking GitHub for the latest ThunderCloud Panel updates...';
+        document.getElementById('hp-up-summary').textContent = 'Checking GitHub...';
 
         fetch(CHECK_URL, {
             method: 'POST',

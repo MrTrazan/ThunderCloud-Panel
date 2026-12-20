@@ -16,6 +16,9 @@ class ServerFormRequest extends AdminFormRequest
         $rules = Server::getRules();
         $rules['description'][] = 'nullable';
         $rules['custom_image'] = 'sometimes|nullable|string';
+        $rules['auto_action'] = 'sometimes|nullable|in:none,suspend,delete';
+        $rules['auto_action_due_at'] = 'sometimes|nullable|date';
+        $rules['auto_action_due_iso'] = 'sometimes|nullable|date';
 
         return $rules;
     }
@@ -53,6 +56,14 @@ class ServerFormRequest extends AdminFormRequest
             ], function ($input) {
                 return !$input->auto_deploy;
             });
+
+            if (in_array($this->input('auto_action'), ['suspend', 'delete'], true)) {
+                $hasIso = trim((string) $this->input('auto_action_due_iso', '')) !== '';
+                $hasLocal = trim((string) $this->input('auto_action_due_at', '')) !== '';
+                if (!$hasIso && !$hasLocal) {
+                    $validator->errors()->add('auto_action_due_at', 'Please select an expiry date and time for Auto Action.');
+                }
+            }
         });
     }
 }

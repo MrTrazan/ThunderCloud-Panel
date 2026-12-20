@@ -120,7 +120,7 @@ class HyperUpdateController extends Controller
                 $result['status_label'] = 'Up to Date';
                 $result['behind_by'] = 0;
                 $result['ahead_by'] = 0;
-                $result['message'] = 'Your ThunderCloud panel is running the latest commit (' . $latest['short_sha'] . ') from GitHub.';
+                $result['message'] = 'You are running the latest version (' . $latest['short_sha'] . ').';
             } elseif ($installedSha !== '' && preg_match('/^[0-9a-f]{7,40}$/', $installedSha) === 1) {
                 $compareResp = $client->get(sprintf(
                     'repos/%s/%s/compare/%s...%s',
@@ -157,31 +157,31 @@ class HyperUpdateController extends Controller
                     $result['status_label'] = 'Up to Date';
                     $result['behind_by'] = 0;
                     $result['ahead_by'] = $aheadBy;
-                    $result['message'] = 'Your installed build (' . substr($installedSha, 0, 7) . ') matches GitHub main.';
+                    $result['message'] = 'Your build (' . substr($installedSha, 0, 7) . ') matches GitHub.';
                 } elseif ($cmpStatus === 'behind') {
                     // Installed is ahead of GitHub main (unpublished local commits)
                     $result['status'] = 'ahead';
                     $result['status_label'] = 'Ahead of GitHub';
                     $result['behind_by'] = 0;
                     $result['ahead_by'] = $aheadBy;
-                    $result['message'] = 'Installed commit (' . substr($installedSha, 0, 7) . ') is newer than GitHub main.';
+                    $result['message'] = 'Your build (' . substr($installedSha, 0, 7) . ') is ahead of main.';
                 } else {
                     $result['status'] = 'update_available';
                     $result['status_label'] = 'Update Available';
                     $result['behind_by'] = max(1, $behindBy);
                     $result['ahead_by'] = $aheadBy;
                     $result['message'] = sprintf(
-                        'Panel is %d commit%s behind GitHub main (installed %s, latest %s).',
+                        'New update available (%d %s behind — installed %s, latest %s).',
                         max(1, $behindBy),
-                        max(1, $behindBy) === 1 ? '' : 's',
+                        max(1, $behindBy) === 1 ? 'update' : 'updates',
                         substr($installedSha, 0, 7),
                         $latest['short_sha']
                     );
                 }
             } else {
                 $result['status'] = 'unknown_local';
-                $result['status_label'] = 'Installed Version Unknown';
-                $result['message'] = 'GitHub latest is ' . $latest['short_sha'] . ', but this panel has no .thundercloud-version or .git commit stamp yet.';
+                $result['status_label'] = 'Version Unknown';
+                $result['message'] = 'Latest build on GitHub is ' . $latest['short_sha'] . ', but local version info is not recorded yet.';
             }
 
             try {

@@ -137,6 +137,50 @@
                 </div>
             </div>
         @endif
+
+        @php($autoRule = \Pterodactyl\Models\ServerAutoAction::tableAvailable() ? $server->autoAction : null)
+        <div class="col-sm-12">
+            <div class="box box-primary">
+                <div class="box-header with-border">
+                    <h3 class="box-title"><i class="fa fa-clock-o" style="margin-right:6px;"></i>Auto Action (Expiry Date)</h3>
+                </div>
+                <form action="{{ route('admin.servers.view.manage.auto_action', $server->id) }}" method="POST" id="hpManageAutoForm">
+                    <div class="box-body row">
+                        <div class="form-group col-sm-4">
+                            <label for="mAutoAction">When Expired</label>
+                            <select id="mAutoAction" name="auto_action" class="form-control">
+                                <option value="none" @if(!$autoRule) selected @endif>No Auto Action (Never expires)</option>
+                                <option value="suspend" @if($autoRule && $autoRule->action === 'suspend') selected @endif>Suspend Server</option>
+                                <option value="delete" @if($autoRule && $autoRule->action === 'delete') selected @endif>Terminate / Delete Server</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-sm-8">
+                            <label for="mAutoActionDue">Expiry Date &amp; Time</label>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                <input type="datetime-local" id="mAutoActionDue" name="auto_action_due_at"
+                                       value="{{ $autoRule ? $autoRule->due_at->format('Y-m-d\TH:i') : '' }}"
+                                       data-utc="{{ $autoRule ? $autoRule->due_at->toIso8601String() : '' }}"
+                                       class="form-control" style="max-width:250px;" />
+                                <input type="hidden" id="mAutoActionDueIso" name="auto_action_due_iso" value="{{ $autoRule ? $autoRule->due_at->toIso8601String() : '' }}" />
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button" class="btn btn-default hp-m-preset" data-days="7">+7 Days</button>
+                                    <button type="button" class="btn btn-default hp-m-preset" data-days="30">+30 Days</button>
+                                    <button type="button" class="btn btn-default hp-m-preset" data-days="90">+90 Days</button>
+                                    <button type="button" class="btn btn-default" id="mAutoActionClear">Clear</button>
+                                </div>
+                            </div>
+                            @if($autoRule && $autoRule->last_error)
+                                <p class="small text-danger" style="margin-top:6px;">Last run note: {{ $autoRule->last_error }}</p>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="box-footer">
+                        {!! csrf_field() !!}
+                        <button type="submit" class="btn btn-primary">Save Auto Action</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     <div class="modal fade" id="transferServerModal" tabindex="-1" role="dialog">
@@ -202,4 +246,42 @@
     @if($canTransfer)
         {!! Theme::js('js/admin/server/transfer.js') !!}
     @endif
+    <script>
+        (function () {
+            function toLocalInput(d) {
+                var pad = function (n) { return String(n).padStart(2, '0'); };
+                return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+            }
+            var inp = document.getElementById('mAutoActionDue');
+            var iso = document.getElementById('mAutoActionDueIso');
+            var sel = document.getElementById('mAutoAction');
+            if (inp && inp.dataset.utc) {
+                var parsed = new Date(inp.dataset.utc);
+                if (!isNaN(parsed.getTime())) inp.value = toLocalInput(parsed);
+            }
+            function syncIso() {
+                if (!inp || !iso || !sel) return;
+                if (sel.value === 'none' || !inp.value) { iso.value = ''; return; }
+                var d = new Date(inp.value);
+                iso.value = isNaN(d.getTime()) ? '' : d.toISOString();
+            }
+            document.querySelectorAll('.hp-m-preset').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var days = Number(btn.getAttribute('data-days') || 30);
+                    var base = inp && inp.value && !isNaN(new Date(inp.value).getTime()) && new Date(inp.value).getTime() > Date.now()
+                        ? new Date(inp.value).getTime()
+                        : Date.now();
+                    inp.value = toLocalInput(new Date(base + days * 86400000));
+                    if (sel.value === 'none') sel.value = 'suspend';
+                    syncIso();
+                });
+            });
+            var clr = document.getElementById('mAutoActionClear');
+            if (clr) clr.addEventListener('click', function () { sel.value = 'none'; inp.value = ''; syncIso(); });
+            if (inp) inp.addEventListener('change', syncIso);
+            if (sel) sel.addEventListener('change', syncIso);
+            var fm = document.getElementById('hpManageAutoForm');
+            if (fm) fm.addEventListener('submit', syncIso);
+        })();
+    </script>
 @endsection

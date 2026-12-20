@@ -118,6 +118,26 @@
                                     @endif
                                 </td>
                             </tr>
+                            @php($autoRule = \Pterodactyl\Models\ServerAutoAction::tableAvailable() ? $server->autoAction : null)
+                            <tr>
+                                <td>Auto Action / Expiry</td>
+                                <td>
+                                    @if($autoRule)
+                                        <span class="label label-{{ $autoRule->executed_at ? 'default' : ($autoRule->action === 'delete' ? 'danger' : 'warning') }}">
+                                            {{ ucfirst($autoRule->action) }}
+                                        </span>
+                                        <code style="margin-left:6px;">{{ $autoRule->due_at->format('Y-m-d H:i') }} UTC</code>
+                                        @if($autoRule->executed_at)
+                                            <span class="small text-muted">(executed {{ $autoRule->executed_at->diffForHumans() }})</span>
+                                        @else
+                                            <span class="small text-muted">({{ $autoRule->due_at->diffForHumans() }})</span>
+                                        @endif
+                                    @else
+                                        <span class="label label-default">No Expiry Scheduled</span>
+                                    @endif
+                                    <a href="{{ route('admin.servers.view.manage', $server->id) }}" class="btn btn-xs btn-default pull-right">Configure</a>
+                                </td>
+                            </tr>
                         </table>
                     </div>
                 </div>

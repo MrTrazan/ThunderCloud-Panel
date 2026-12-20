@@ -39,6 +39,7 @@
                             <th>Owner</th>
                             <th>Node</th>
                             <th>Connection</th>
+                            <th>Expiry / Auto Action</th>
                             <th></th>
                             <th></th>
                         </tr>
@@ -50,6 +51,22 @@
                                 <td><a href="{{ route('admin.nodes.view', $server->node->id) }}">{{ $server->node->name }}</a></td>
                                 <td>
                                     <code>{{ $server->allocation->alias }}:{{ $server->allocation->port }}</code>
+                                </td>
+                                <td>
+                                    @php($aa = $server->relationLoaded('autoAction') ? $server->autoAction : null)
+                                    @if($aa)
+                                        @if($aa->executed_at)
+                                            <span class="label label-default" title="Executed {{ $aa->executed_at->toDayDateTimeString() }} UTC">{{ ucfirst($aa->action) }} Done</span>
+                                        @elseif($aa->due_at->isPast())
+                                            <span class="label label-danger" title="Due {{ $aa->due_at->toDayDateTimeString() }} UTC">{{ ucfirst($aa->action) }} Due</span>
+                                        @else
+                                            <span class="label label-{{ $aa->action === 'delete' ? 'danger' : 'warning' }}" title="{{ $aa->due_at->toDayDateTimeString() }} UTC">
+                                                {{ ucfirst($aa->action) }} &middot; {{ $aa->due_at->format('Y-m-d') }}
+                                            </span>
+                                        @endif
+                                    @else
+                                        <span class="text-muted small">Never</span>
+                                    @endif
                                 </td>
                                 <td class="text-center">
                                     @if($server->isSuspended())

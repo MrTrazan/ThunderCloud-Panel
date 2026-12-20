@@ -394,6 +394,14 @@ class Server extends Model implements Identifiable
     }
 
     /**
+     * Optional scheduled auto-suspend or auto-delete expiry rule for this server.
+     */
+    public function autoAction(): HasOne
+    {
+        return $this->hasOne(ServerAutoAction::class);
+    }
+
+    /**
      * Checks if the server is currently in a user-accessible state. If not, an
      * exception is raised. This should be called whenever something needs to make
      * sure the server is not in a weird state that should block user access.

@@ -581,8 +581,8 @@
         if (item.id === 'dashboard-notices') {
             PREFS.noticeEnabled = !!val;
         }
-        markDirty();
         renderAll();
+        save({ prefs: PREFS }, item.name + (val ? ' enabled!' : ' disabled!'));
     }
 
     function renderTabs() {
@@ -675,15 +675,15 @@
             var k = b.getAttribute('data-addon');
             PREFS.addons[k] = !PREFS.addons[k];
             CATALOG.forEach(function (it) { if (it.configKey === k) PREFS.addons.catalog[it.id] = PREFS.addons[k]; });
-            markDirty();
             renderAll();
+            save({ prefs: PREFS }, 'Saved addon setting!');
         };
     });
     document.getElementById('hp-notice-toggle').onclick = function () {
         PREFS.noticeEnabled = !PREFS.noticeEnabled;
         PREFS.addons.catalog['dashboard-notices'] = PREFS.noticeEnabled;
-        markDirty();
         renderAll();
+        save({ prefs: PREFS }, 'Saved notice visibility!');
     };
     document.getElementById('hp-turnstile-key').addEventListener('input', function (e) {
         PREFS.addons.turnstileSiteKey = e.target.value;

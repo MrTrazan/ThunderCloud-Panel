@@ -58,6 +58,42 @@
 
     <div class="row">
         <div class="col-xs-12">
+            <div class="box box-primary">
+                <div class="box-header with-border">
+                    <h3 class="box-title"><i class="fa fa-clock-o" style="margin-right:6px;"></i>Auto Action (Expiry Date)</h3>
+                </div>
+                <div class="box-body row">
+                    <div class="form-group col-sm-4">
+                        <label for="pAutoAction">When Expired</label>
+                        <select id="pAutoAction" name="auto_action" class="form-control">
+                            <option value="none" @if(old('auto_action', 'none') === 'none') selected @endif>No Auto Action (Never expires)</option>
+                            <option value="suspend" @if(old('auto_action') === 'suspend') selected @endif>Suspend Server</option>
+                            <option value="delete" @if(old('auto_action') === 'delete') selected @endif>Terminate / Delete Server</option>
+                        </select>
+                        <p class="small text-muted no-margin">Pick what happens automatically when this server reaches its expiry date.</p>
+                    </div>
+                    <div class="form-group col-sm-8">
+                        <label for="pAutoActionDue">Expiry Date &amp; Time</label>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                            <input type="datetime-local" id="pAutoActionDue" name="auto_action_due_at" value="{{ old('auto_action_due_at') }}" class="form-control" style="max-width:250px;" />
+                            <input type="hidden" id="pAutoActionDueIso" name="auto_action_due_iso" value="{{ old('auto_action_due_iso') }}" />
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-default hp-due-preset" data-days="7">+7 Days</button>
+                                <button type="button" class="btn btn-default hp-due-preset" data-days="14">+14 Days</button>
+                                <button type="button" class="btn btn-default hp-due-preset" data-days="30">+30 Days</button>
+                                <button type="button" class="btn btn-default hp-due-preset" data-days="90">+90 Days</button>
+                                <button type="button" class="btn btn-default" id="pAutoActionClear">Clear</button>
+                            </div>
+                        </div>
+                        <p id="pAutoActionHint" class="small text-muted no-margin" style="margin-top:6px;">Leave blank or select "No Auto Action" if the server should stay active indefinitely.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-xs-12">
             <div class="box">
                 <div class="overlay" id="allocationLoader" style="display:none;"><i class="fa fa-refresh fa-spin"></i></div>
                 <div class="box-header with-border">
@@ -390,6 +426,53 @@
                 // END Persist 'Egg' select2
             @endif
             // END Persist 'Nest' select2
+
+            // Auto Action Expiry Date helpers
+            function toLocalInput(d) {
+                var pad = function (n) { return String(n).padStart(2, '0'); };
+                return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+            }
+            function syncAutoActionUi() {
+                var act = $('#pAutoAction').val();
+                var raw = $('#pAutoActionDue').val();
+                var isoEl = $('#pAutoActionDueIso');
+                var hint = $('#pAutoActionHint');
+                if (act === 'none' || !raw) {
+                    isoEl.val('');
+                    if (act !== 'none' && !raw) {
+                        hint.text('Choose a date/time or click +7 / +30 Days so this server expires automatically.');
+                    } else {
+                        hint.text('No auto action scheduled for this server.');
+                    }
+                    return;
+                }
+                var dt = new Date(raw);
+                if (isNaN(dt.getTime())) {
+                    isoEl.val('');
+                    hint.text('Please pick a valid expiry date.');
+                    return;
+                }
+                isoEl.val(dt.toISOString());
+                var diffDays = Math.ceil((dt.getTime() - Date.now()) / 86400000);
+                var label = act === 'delete' ? 'Terminate & Delete' : 'Suspend';
+                hint.html('<strong>' + label + '</strong> scheduled for <code>' + dt.toLocaleString() + '</code> (' + (diffDays >= 0 ? ('in ~' + diffDays + ' day(s)') : 'overdue') + ').');
+            }
+            $('.hp-due-preset').on('click', function () {
+                var days = Number($(this).data('days') || 30);
+                var d = new Date(Date.now() + days * 86400000);
+                $('#pAutoActionDue').val(toLocalInput(d));
+                if ($('#pAutoAction').val() === 'none') {
+                    $('#pAutoAction').val('suspend');
+                }
+                syncAutoActionUi();
+            });
+            $('#pAutoActionClear').on('click', function () {
+                $('#pAutoAction').val('none');
+                $('#pAutoActionDue').val('');
+                syncAutoActionUi();
+            });
+            $('#pAutoAction, #pAutoActionDue').on('change input', syncAutoActionUi);
+            syncAutoActionUi();
         });
     </script>
 @endsection

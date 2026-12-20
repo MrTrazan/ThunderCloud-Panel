@@ -83,7 +83,7 @@ export default () => {
     const maxLogLines = Math.max(100, Math.min(2000, Number(pasteCfg.maxLines) || 600));
     const maxHistoryCount = Math.max(5, Math.min(200, Number(historyCfg.maxHistory) || 32));
     const showFilterBar = prefs.addons.consoleFilters && filterCfg.showBar !== false;
-    const textReplacerEnabled = Boolean(prefs.addons.catalog?.['console-text-replacer']);
+    const textReplacerEnabled = prefs.addons.catalog?.['console-text-replacer'] !== false;
     const showReplacerInput = textReplacerEnabled && replacerCfg.allowUserRules !== false;
 
     const [noiseFilter, setNoiseFilter] = useState('');
@@ -98,12 +98,16 @@ export default () => {
     }, [defaultCopyLabel]);
 
     useEffect(() => {
-        noiseFilterRef.current = [filterCfg.defaultFilters || '', noiseFilter].filter(Boolean).join(',');
-    }, [noiseFilter, filterCfg.defaultFilters]);
+        noiseFilterRef.current = prefs.addons.consoleFilters
+            ? [filterCfg.defaultFilters || '', noiseFilter].filter(Boolean).join(',')
+            : '';
+    }, [noiseFilter, filterCfg.defaultFilters, prefs.addons.consoleFilters]);
 
     useEffect(() => {
-        replaceRuleRef.current = [replacerCfg.defaultRules || '', replaceRule || ''].filter(Boolean).join('\n');
-    }, [replaceRule, replacerCfg.defaultRules]);
+        replaceRuleRef.current = textReplacerEnabled
+            ? [replacerCfg.defaultRules || '', replaceRule || ''].filter(Boolean).join('\n')
+            : '';
+    }, [replaceRule, replacerCfg.defaultRules, textReplacerEnabled]);
     const zIndex = `
     .xterm-search-bar__addon {
         z-index: 10;
@@ -177,8 +181,10 @@ export default () => {
         }
         const command = e.currentTarget.value;
         if (e.key === 'Enter' && command.length > 0) {
-            setHistory((prevHistory) => [command, ...prevHistory!].slice(0, maxHistoryCount));
-            setHistoryIndex(-1);
+            if (prefs.addons.commandHistory) {
+                setHistory((prevHistory) => [command, ...prevHistory!].slice(0, maxHistoryCount));
+                setHistoryIndex(-1);
+            }
             instance && instance.send('send command', command);
             e.currentTarget.value = '';
         }
