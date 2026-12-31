@@ -28,7 +28,7 @@ function AccountCard({
             <div style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
                 <span className={'hp-icon-box hp-icon-box--sm'}>{icon}</span>
                 <div>
-                    <h2 style={{ fontSize: '15px', fontWeight: 700, color: '#ffffff', margin: 0, lineHeight: 1.2 }}>
+                    <h2 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--hp-text-primary)', margin: 0, lineHeight: 1.2 }}>
                         {title}
                     </h2>
                     <p style={{ fontSize: '11px', fontWeight: 500, color: 'var(--hp-primary)', margin: '2px 0 0' }}>

@@ -241,7 +241,7 @@ export default function AutoBackupCard({ onTriggered }: { onTriggered?: () => vo
                     </span>
                     <div style={{ minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '9px', flexWrap: 'wrap' }}>
-                            <h2 style={{ fontSize: '17px', fontWeight: 700, color: '#ffffff', margin: 0 }}>
+                            <h2 style={{ fontSize: '17px', fontWeight: 700, color: 'var(--hp-text-primary)', margin: 0 }}>
                                 Auto Backup
                             </h2>
                             <span className={'hp-status-pill'}>
@@ -249,14 +249,14 @@ export default function AutoBackupCard({ onTriggered }: { onTriggered?: () => vo
                                 {statusMeta.label}
                             </span>
                         </div>
-                        <p style={{ fontSize: '13px', color: '#a1a1aa', margin: '2px 0 0' }}>
+                        <p style={{ fontSize: '13px', color: 'var(--hp-text-muted)', margin: '2px 0 0' }}>
                             Automatically creates backups on a schedule using Pterodactyl&apos;s backup runner.
                         </p>
                     </div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <span style={{ fontSize: '13px', color: isActive ? '#ffffff' : '#a1a1aa', fontWeight: 500 }}>
+                    <span style={{ fontSize: '13px', color: isActive ? 'var(--hp-text-primary)' : 'var(--hp-text-muted)', fontWeight: 500 }}>
                         {isActive ? 'Enabled' : 'Disabled'}
                     </span>
                     <button
@@ -280,7 +280,7 @@ export default function AutoBackupCard({ onTriggered }: { onTriggered?: () => vo
                 <>
                     {/* Frequency Presets */}
                     <div style={{ marginBottom: '14px' }}>
-                        <div style={{ fontSize: '13px', fontWeight: 600, color: '#e4e4e7', marginBottom: '8px' }}>
+                        <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--hp-text-foreground)', marginBottom: '8px' }}>
                             Backup Frequency
                         </div>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
@@ -299,11 +299,11 @@ export default function AutoBackupCard({ onTriggered }: { onTriggered?: () => vo
                                             fontSize: '13px',
                                             borderColor: selected
                                                 ? 'rgba(var(--hp-primary-rgb), 0.78)'
-                                                : 'rgba(255,255,255,0.12)',
+                                                : 'var(--hp-border)',
                                             backgroundColor: selected
                                                 ? 'rgba(var(--hp-primary-rgb), 0.16)'
-                                                : 'rgba(255,255,255,0.04)',
-                                            color: selected ? '#ffffff' : '#d4d4d8',
+                                                : 'var(--tc-bg-nested)',
+                                            color: selected ? 'var(--hp-primary)' : 'var(--hp-text-foreground)',
                                         }}
                                     >
                                         {item.label}
@@ -321,12 +321,12 @@ export default function AutoBackupCard({ onTriggered }: { onTriggered?: () => vo
                                     borderColor:
                                         preset === 'custom'
                                             ? 'rgba(var(--hp-primary-rgb), 0.78)'
-                                            : 'rgba(255,255,255,0.12)',
+                                            : 'var(--hp-border)',
                                     backgroundColor:
                                         preset === 'custom'
                                             ? 'rgba(var(--hp-primary-rgb), 0.16)'
-                                            : 'rgba(255,255,255,0.04)',
-                                    color: preset === 'custom' ? '#ffffff' : '#d4d4d8',
+                                            : 'var(--tc-bg-nested)',
+                                    color: preset === 'custom' ? 'var(--hp-primary)' : 'var(--hp-text-foreground)',
                                 }}
                             >
                                 Custom Cron
@@ -386,16 +386,16 @@ export default function AutoBackupCard({ onTriggered }: { onTriggered?: () => vo
                         }}
                     >
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                            <label
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '10px',
-                                    fontSize: '13.5px',
-                                    color: '#e4e4e7',
-                                    cursor: canEdit ? 'pointer' : 'default',
-                                }}
-                            >
+                                <label
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '10px',
+                                        fontSize: '13.5px',
+                                        color: 'var(--hp-text-foreground)',
+                                        cursor: canEdit ? 'pointer' : 'default',
+                                    }}
+                                >
                                 <input
                                     type={'checkbox'}
                                     checked={onlyWhenOnline}
@@ -412,15 +412,15 @@ export default function AutoBackupCard({ onTriggered }: { onTriggered?: () => vo
                                     flexWrap: 'wrap',
                                     gap: '8px 18px',
                                     fontSize: '12.5px',
-                                    color: '#a1a1aa',
+                                    color: 'var(--hp-text-muted)',
                                 }}
                             >
                                 <span>
-                                    <strong style={{ color: '#e4e4e7' }}>Last run:</strong>{' '}
+                                    <strong style={{ color: 'var(--hp-text-foreground)' }}>Last run:</strong>{' '}
                                     {formatDate(schedule?.lastRunAt || null)}
                                 </span>
                                 <span>
-                                    <strong style={{ color: '#e4e4e7' }}>Next run:</strong>{' '}
+                                    <strong style={{ color: 'var(--hp-text-foreground)' }}>Next run:</strong>{' '}
                                     {schedule?.isActive ? formatDate(schedule.nextRunAt) : 'Paused'}
                                 </span>
                             </div>

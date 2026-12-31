@@ -22,8 +22,10 @@ export default function HyperBrand({ displayName, collapsed = false, modeOverrid
         logoUrlOverride ??
         (isLight ? (prefs.logoLightUrl || '').trim() || (prefs.logoUrl || '').trim() : (prefs.logoUrl || '').trim() || (prefs.logoLightUrl || '').trim())
     );
-    const c1 = (prefs.logoColor || '').trim();
-    const c2 = (prefs.logoColor2 || '').trim();
+    const c1Raw = (prefs.logoColor || '').trim();
+    const c2Raw = (prefs.logoColor2 || '').trim();
+    const c1 = isLight && !c2Raw && (c1Raw.toLowerCase() === '#ffffff' || c1Raw.toLowerCase() === '#fff') ? '#0f172a' : c1Raw;
+    const c2 = c2Raw;
 
     const textColorStyle: React.CSSProperties | undefined =
         c1 && c2
@@ -35,7 +37,7 @@ export default function HyperBrand({ displayName, collapsed = false, modeOverrid
               }
             : c1
             ? { color: c1 }
-            : undefined;
+            : { color: 'var(--hp-text-primary)' };
 
     const artStyleTint: React.CSSProperties = c1
         ? {

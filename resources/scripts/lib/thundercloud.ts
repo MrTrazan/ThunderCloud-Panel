@@ -593,12 +593,13 @@ export function applyHyperPrefs(prefs: HyperPrefs = getHyperPrefs()): void {
     const rgb = hexToRgbString(c.primary);
     const preset = findPresetByHex(c.primary);
 
+    const isLight = prefs.colorMode === 'light';
     root.setAttribute('data-theme', preset ? preset.id : 'custom');
     root.setAttribute('data-privacy', prefs.privacyMode ? 'true' : 'false');
     root.setAttribute('data-sidebar', prefs.sidebarCollapsed ? 'collapsed' : 'expanded');
     root.setAttribute('data-effect', prefs.showEffect ? 'true' : 'false');
-    root.setAttribute('data-color-mode', prefs.colorMode === 'light' ? 'light' : 'dark');
-    root.style.colorScheme = prefs.colorMode === 'light' ? 'light' : 'dark';
+    root.setAttribute('data-color-mode', isLight ? 'light' : 'dark');
+    root.style.colorScheme = isLight ? 'light' : 'dark';
 
     const radiusPx = prefs.cardRadius === 'sharp' ? '6px' : prefs.cardRadius === 'soft' ? '18px' : '12px';
     root.style.setProperty('--hp-radius', radiusPx);
@@ -625,35 +626,35 @@ export function applyHyperPrefs(prefs: HyperPrefs = getHyperPrefs()): void {
     root.style.setProperty('--hp-primary-border-soft', `rgba(${rgb}, 0.25)`);
     root.style.setProperty('--hp-primary-glow', `rgba(${rgb}, 0.30)`);
 
-    root.style.setProperty('--hp-accent', c.accent);
-    root.style.setProperty('--hp-secondary', c.secondary);
-    root.style.setProperty('--hp-bg', c.background);
-    root.style.setProperty('--hp-muted', c.muted);
-    root.style.setProperty('--hp-tooltip', c.tooltip);
+    root.style.setProperty('--hp-accent', isLight ? '#e2e8f0' : c.accent);
+    root.style.setProperty('--hp-secondary', isLight ? '#e2e8f0' : c.secondary);
+    root.style.setProperty('--hp-bg', isLight ? '#f1f5f9' : c.background);
+    root.style.setProperty('--hp-muted', isLight ? '#e2e8f0' : c.muted);
+    root.style.setProperty('--hp-tooltip', isLight ? '#0f172a' : c.tooltip);
 
-    root.style.setProperty('--hp-text-primary', c.textPrimary);
-    root.style.setProperty('--hp-text-foreground', c.textForeground);
-    root.style.setProperty('--hp-text-secondary', c.textSecondary);
-    root.style.setProperty('--hp-text-muted', c.textMuted);
+    root.style.setProperty('--hp-text-primary', isLight ? '#0f172a' : c.textPrimary);
+    root.style.setProperty('--hp-text-foreground', isLight ? '#1e293b' : c.textForeground);
+    root.style.setProperty('--hp-text-secondary', isLight ? '#334155' : c.textSecondary);
+    root.style.setProperty('--hp-text-muted', isLight ? '#64748b' : c.textMuted);
     root.style.setProperty('--hp-text-destructive', c.textDestructive);
 
     root.style.setProperty('--hp-destructive', c.destructive);
     root.style.setProperty('--hp-destructive-hover', c.destructiveHover);
 
     // Compatibility aliases for existing ThunderCloud var names
-    root.style.setProperty('--tc-bg-app', c.background);
-    root.style.setProperty('--tc-bg-sidebar', 'rgba(20, 19, 19, 0.96)');
-    root.style.setProperty('--tc-bg-topbar', 'rgba(18, 17, 17, 0.92)');
-    root.style.setProperty('--tc-bg-card', 'rgba(20, 20, 20, 0.88)');
-    root.style.setProperty('--tc-bg-elevated', c.muted);
-    root.style.setProperty('--tc-bg-nested', 'rgba(12, 10, 9, 0.82)');
-    root.style.setProperty('--tc-bg-input', '#0e0d0c');
+    root.style.setProperty('--tc-bg-app', isLight ? '#f1f5f9' : c.background);
+    root.style.setProperty('--tc-bg-sidebar', isLight ? '#ffffff' : 'rgba(20, 19, 19, 0.96)');
+    root.style.setProperty('--tc-bg-topbar', isLight ? 'rgba(255, 255, 255, 0.92)' : 'rgba(18, 17, 17, 0.92)');
+    root.style.setProperty('--tc-bg-card', isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(20, 20, 20, 0.88)');
+    root.style.setProperty('--tc-bg-elevated', isLight ? '#e2e8f0' : c.muted);
+    root.style.setProperty('--tc-bg-nested', isLight ? 'rgba(241, 245, 249, 0.88)' : 'rgba(12, 10, 9, 0.82)');
+    root.style.setProperty('--tc-bg-input', isLight ? '#f8fafc' : '#0e0d0c');
     root.style.setProperty('--tc-bg-terminal', 'rgba(12, 11, 10, 0.92)');
-    root.style.setProperty('--tc-border', 'rgba(255, 255, 255, 0.08)');
-    root.style.setProperty('--tc-border-subtle', 'rgba(255, 255, 255, 0.06)');
-    root.style.setProperty('--tc-border-strong', 'rgba(255, 255, 255, 0.14)');
-    root.style.setProperty('--tc-text', c.textPrimary);
-    root.style.setProperty('--tc-text-secondary', c.textMuted);
+    root.style.setProperty('--tc-border', isLight ? 'rgba(15, 23, 42, 0.10)' : 'rgba(255, 255, 255, 0.08)');
+    root.style.setProperty('--tc-border-subtle', isLight ? 'rgba(15, 23, 42, 0.07)' : 'rgba(255, 255, 255, 0.06)');
+    root.style.setProperty('--tc-border-strong', isLight ? 'rgba(15, 23, 42, 0.18)' : 'rgba(255, 255, 255, 0.14)');
+    root.style.setProperty('--tc-text', isLight ? '#0f172a' : c.textPrimary);
+    root.style.setProperty('--tc-text-secondary', isLight ? '#475569' : c.textMuted);
     root.style.setProperty('--tc-text-muted', '#737373');
     root.style.setProperty('--tc-accent-300', lightenHex(c.primary, 0.3));
     root.style.setProperty('--tc-accent-400', lightenHex(c.primary, 0.1));

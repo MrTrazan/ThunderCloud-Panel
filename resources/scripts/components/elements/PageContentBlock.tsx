@@ -40,7 +40,7 @@ const PageContentBlock: React.FC<PageContentBlockProps> = ({ title, showFlashKey
                         className={'hp-footer-pill'}
                     >
                         <span style={{ color: 'var(--hp-primary)', fontWeight: 600 }}>{copyrightLabel}&reg;</span>
-                        <span style={{ color: '#ffffff', fontWeight: 700 }}>{new Date().getFullYear()}</span>
+                        <span style={{ color: 'var(--hp-text-primary)', fontWeight: 700 }}>{new Date().getFullYear()}</span>
                     </a>
                 </div>
             </>

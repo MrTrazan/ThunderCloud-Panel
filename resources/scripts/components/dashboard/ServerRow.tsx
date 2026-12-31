@@ -187,42 +187,42 @@ function ServerRowComponent({
     const renderResourceBars = (compact = false) => (
         <div style={{ display: 'grid', gap: compact ? '6px' : '9px', flex: 1 }}>
             <div>
-                <div style={{ fontSize: '12.5px', color: '#f4f4f5', marginBottom: '3px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <div style={{ fontSize: '12.5px', color: 'var(--hp-text-foreground)', marginBottom: '3px', display: 'flex', alignItems: 'center', gap: '5px' }}>
                     <CpuOutlineIcon size={12} style={{ color: 'var(--hp-primary)' }} />
                     <span style={{ fontWeight: 600 }}>CPU :</span> {cpuVal.toFixed(2)}%
                 </div>
                 <div className={'hp-bar-track'}>
                     <div className={barClass(cpuRatio)} style={{ width: `${Math.max(cpuRatio * 100, cpuVal > 0 ? 3 : 0)}%` }} />
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#a1a1aa', marginTop: '2px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--hp-text-muted)', marginTop: '2px' }}>
                     <span>0%</span>
                     <span>{server.limits.cpu ? `${server.limits.cpu}%` : '∞'}</span>
                 </div>
             </div>
 
             <div>
-                <div style={{ fontSize: '12.5px', color: '#f4f4f5', marginBottom: '3px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <div style={{ fontSize: '12.5px', color: 'var(--hp-text-foreground)', marginBottom: '3px', display: 'flex', alignItems: 'center', gap: '5px' }}>
                     <MemoryOutlineIcon size={12} style={{ color: 'var(--hp-primary)' }} />
                     <span style={{ fontWeight: 600 }}>RAM :</span> {formatGb(memVal)}
                 </div>
                 <div className={'hp-bar-track'}>
                     <div className={barClass(memRatio)} style={{ width: `${Math.max(memRatio * 100, memVal > 0 ? 3 : 0)}%` }} />
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#a1a1aa', marginTop: '2px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--hp-text-muted)', marginTop: '2px' }}>
                     <span>0GB</span>
                     <span>{server.limits.memory ? formatGb(memLimitBytes, true) : '∞'}</span>
                 </div>
             </div>
 
             <div>
-                <div style={{ fontSize: '12.5px', color: '#f4f4f5', marginBottom: '3px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <div style={{ fontSize: '12.5px', color: 'var(--hp-text-foreground)', marginBottom: '3px', display: 'flex', alignItems: 'center', gap: '5px' }}>
                     <HardDriveOutlineIcon size={12} style={{ color: 'var(--hp-primary)' }} />
                     <span style={{ fontWeight: 600 }}>DISK :</span> {formatGb(diskVal)}
                 </div>
                 <div className={'hp-bar-track'}>
                     <div className={barClass(diskRatio)} style={{ width: `${Math.max(diskRatio * 100, diskVal > 0 ? 3 : 0)}%` }} />
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#a1a1aa', marginTop: '2px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--hp-text-muted)', marginTop: '2px' }}>
                     <span>0GB</span>
                     <span>{server.limits.disk ? formatGb(diskLimitBytes, true) : '∞'}</span>
                 </div>
@@ -287,15 +287,15 @@ function ServerRowComponent({
                 gap: '6px',
                 padding: '6px 10px',
                 borderRadius: '7px',
-                backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                backgroundColor: 'var(--tc-bg-nested)',
+                border: '1px solid var(--hp-border)',
                 fontSize: '12px',
-                color: '#e4e4e7',
+                color: 'var(--hp-text-foreground)',
                 overflow: 'hidden',
             }}
         >
             <GlobeOutlineIcon size={12} style={{ color: 'var(--hp-primary)' }} />
-            <span style={{ fontWeight: 600, color: '#fff', flexShrink: 0 }}>IP Address :</span>
+            <span style={{ fontWeight: 600, color: 'var(--hp-text-primary)', flexShrink: 0 }}>IP Address :</span>
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{address}</span>
         </div>
     );
@@ -380,7 +380,7 @@ function ServerRowComponent({
                     <div style={{ minWidth: 0, flex: 1, display: 'grid', gap: '5px' }}>
                         <Link
                             to={`/server/${server.id}`}
-                            style={{ fontSize: '19px', fontWeight: 700, color: '#fff', textDecoration: 'none', lineHeight: 1.2 }}
+                            style={{ fontSize: '19px', fontWeight: 700, color: 'var(--hp-text-primary)', textDecoration: 'none', lineHeight: 1.2 }}
                         >
                             {server.name}
                         </Link>
@@ -388,7 +388,7 @@ function ServerRowComponent({
                             <div
                                 style={{
                                     fontSize: '12.5px',
-                                    color: '#a1a1aa',
+                                    color: 'var(--hp-text-muted)',
                                     overflow: 'hidden',
                                     textOverflow: 'ellipsis',
                                     whiteSpace: 'nowrap',
@@ -410,28 +410,28 @@ function ServerRowComponent({
                 {/* Middle: CPU & RAM stacked */}
                 <div style={{ display: 'grid', gap: '10px' }}>
                     <div>
-                        <div style={{ fontSize: '12.5px', color: '#f4f4f5', marginBottom: '3px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                        <div style={{ fontSize: '12.5px', color: 'var(--hp-text-foreground)', marginBottom: '3px', display: 'flex', alignItems: 'center', gap: '5px' }}>
                             <CpuOutlineIcon size={12} style={{ color: 'var(--hp-primary)' }} />
                             <span style={{ fontWeight: 600 }}>CPU :</span> {cpuVal.toFixed(2)}%
                         </div>
                         <div className={'hp-bar-track'}>
                             <div className={barClass(cpuRatio)} style={{ width: `${Math.max(cpuRatio * 100, cpuVal > 0 ? 3 : 0)}%` }} />
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#a1a1aa', marginTop: '2px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--hp-text-muted)', marginTop: '2px' }}>
                             <span>0%</span>
                             <span>{server.limits.cpu ? `${server.limits.cpu}%` : '∞'}</span>
                         </div>
                     </div>
 
                     <div>
-                        <div style={{ fontSize: '12.5px', color: '#f4f4f5', marginBottom: '3px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                        <div style={{ fontSize: '12.5px', color: 'var(--hp-text-foreground)', marginBottom: '3px', display: 'flex', alignItems: 'center', gap: '5px' }}>
                             <MemoryOutlineIcon size={12} style={{ color: 'var(--hp-primary)' }} />
                             <span style={{ fontWeight: 600 }}>RAM :</span> {formatGb(memVal)}
                         </div>
                         <div className={'hp-bar-track'}>
                             <div className={barClass(memRatio)} style={{ width: `${Math.max(memRatio * 100, memVal > 0 ? 3 : 0)}%` }} />
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#a1a1aa', marginTop: '2px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--hp-text-muted)', marginTop: '2px' }}>
                             <span>0GB</span>
                             <span>{server.limits.memory ? formatGb(memLimitBytes, true) : '∞'}</span>
                         </div>
@@ -442,7 +442,7 @@ function ServerRowComponent({
                 <div style={{ display: 'grid', gap: '8px' }}>
                     <div>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '3px' }}>
-                            <span style={{ fontSize: '12.5px', color: '#f4f4f5', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                            <span style={{ fontSize: '12.5px', color: 'var(--hp-text-foreground)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                                 <HardDriveOutlineIcon size={12} style={{ color: 'var(--hp-primary)' }} />
                                 <span style={{ fontWeight: 600 }}>DISK :</span> {formatGb(diskVal)}
                             </span>
@@ -454,7 +454,7 @@ function ServerRowComponent({
                         <div className={'hp-bar-track'}>
                             <div className={barClass(diskRatio)} style={{ width: `${Math.max(diskRatio * 100, diskVal > 0 ? 3 : 0)}%` }} />
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#a1a1aa', marginTop: '2px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--hp-text-muted)', marginTop: '2px' }}>
                             <span>0GB</span>
                             <span>{server.limits.disk ? formatGb(diskLimitBytes, true) : '∞'}</span>
                         </div>
@@ -732,7 +732,7 @@ function ServerRowComponent({
                             style={{
                                 fontSize: '17.5px',
                                 fontWeight: 700,
-                                color: '#fff',
+                                color: 'var(--hp-text-primary)',
                                 overflow: 'hidden',
                                 textOverflow: 'ellipsis',
                                 whiteSpace: 'nowrap',

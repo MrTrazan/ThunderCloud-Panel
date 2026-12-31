@@ -1643,6 +1643,17 @@ html[data-color-mode='light'] .hp-bg-root {
     background-color: #f1f5f9;
 }
 
+html[data-color-mode='light'] .hp-bg-root::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(241, 245, 249, 0.78);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    pointer-events: none;
+    z-index: 2;
+}
+
 html[data-color-mode='light'] .hp-aurora-layer {
     opacity: 0.42;
 }
@@ -1850,8 +1861,61 @@ html[data-color-mode='light'] #app .bg-neutral-900 {
     background-color: #ffffff;
 }
 
+html[data-color-mode='light'] .hp-xterm-wrap,
 html[data-color-mode='light'] .xterm,
 html[data-color-mode='light'] .xterm-viewport,
 html[data-color-mode='light'] .xterm-screen {
     background-color: #0e0d0c !important;
+}
+
+html[data-color-mode='light'] .hp-activity-card,
+html[data-color-mode='light'] .hp-activity-card>div {
+    border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+html[data-color-mode='light'] div[class*='FileObjectRow'] {
+    background-color: #ffffff !important;
+    border-color: rgba(15, 23, 42, 0.10) !important;
+}
+
+html[data-color-mode='light'] div[class*='FileObjectRow'] a,
+html[data-color-mode='light'] div[class*='FileObjectRow'] div {
+    color: #0f172a !important;
+}
+
+html[data-color-mode='light'] .hp-card div[style*='rgba(12,10,9'],
+html[data-color-mode='light'] .hp-card div[style*='rgba(12, 10, 9'],
+html[data-color-mode='light'] .hp-card form[style*='rgba(12,10,9'] {
+    background-color: #f8fafc !important;
+    border-color: rgba(15, 23, 42, 0.10) !important;
+}
+
+html[data-color-mode='light'] .hp-card [style*='color: rgb(255, 255, 255)'],
+html[data-color-mode='light'] .hp-card [style*='color:#fff'],
+html[data-color-mode='light'] .hp-card [style*='color: rgb(244, 244, 245)'],
+html[data-color-mode='light'] .hp-card [style*='color: rgb(228, 228, 231)'],
+html[data-color-mode='light'] .hp-card-accent [style*='color: rgb(255, 255, 255)'],
+html[data-color-mode='light'] .hp-drawer-content [style*='color: rgb(255, 255, 255)'],
+html[data-color-mode='light'] .hp-drawer-content [style*='color: rgb(244, 244, 245)'],
+html[data-color-mode='light'] .hp-drawer-content [style*='color: rgb(228, 228, 231)'] {
+    color: #0f172a !important;
+}
+
+html[data-color-mode='light'] .hp-card button[class*='hp-btn-primary'],
+html[data-color-mode='light'] .hp-card button[class*='hp-btn-primary'] *,
+html[data-color-mode='light'] .hp-card a[class*='hp-btn-primary'],
+html[data-color-mode='light'] .hp-card button[class*='hp-btn-danger'],
+html[data-color-mode='light'] .hp-card button[class*='hp-btn-danger'] *,
+html[data-color-mode='light'] .hp-card-accent button[class*='hp-btn-primary'],
+html[data-color-mode='light'] .hp-card-accent button[class*='hp-btn-primary'] * {
+    color: #ffffff !important;
+}
+
+html[data-color-mode='light'] #app .text-white {
+    color: #0f172a;
+}
+
+html[data-color-mode='light'] .hp-btn-primary,
+html[data-color-mode='light'] .hp-btn-danger {
+    color: #ffffff;
 }

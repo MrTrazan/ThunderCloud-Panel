@@ -162,27 +162,35 @@ export default () => {
                         marginBottom: '20px',
                         borderColor:
                             prefs.noticeType === 'success'
-                                ? 'rgba(34, 197, 94, 0.45)'
+                                ? 'rgba(34, 197, 94, 0.55)'
                                 : prefs.noticeType === 'warning'
-                                ? 'rgba(245, 158, 11, 0.45)'
+                                ? 'rgba(245, 158, 11, 0.55)'
                                 : prefs.noticeType === 'danger'
-                                ? 'rgba(239, 68, 68, 0.50)'
-                                : 'rgba(var(--hp-primary-rgb), 0.48)',
+                                ? 'rgba(239, 68, 68, 0.55)'
+                                : 'rgba(var(--hp-primary-rgb), 0.52)',
                         backgroundColor:
-                            prefs.noticeType === 'success'
-                                ? 'rgba(34, 197, 94, 0.12)'
+                            prefs.colorMode === 'light'
+                                ? prefs.noticeType === 'success'
+                                    ? 'rgba(236, 253, 245, 0.92)'
+                                    : prefs.noticeType === 'warning'
+                                    ? 'rgba(255, 251, 235, 0.92)'
+                                    : prefs.noticeType === 'danger'
+                                    ? 'rgba(254, 242, 242, 0.92)'
+                                    : 'rgba(255, 255, 255, 0.94)'
+                                : prefs.noticeType === 'success'
+                                ? 'rgba(34, 197, 94, 0.14)'
                                 : prefs.noticeType === 'warning'
-                                ? 'rgba(245, 158, 11, 0.12)'
+                                ? 'rgba(245, 158, 11, 0.14)'
                                 : prefs.noticeType === 'danger'
-                                ? 'rgba(239, 68, 68, 0.12)'
-                                : 'rgba(var(--hp-primary-rgb), 0.12)',
+                                ? 'rgba(239, 68, 68, 0.14)'
+                                : 'rgba(var(--hp-primary-rgb), 0.14)',
                     }}
                 >
                     {prefs.noticeTitle && (
-                        <div style={{ fontSize: '15.5px', fontWeight: 700, color: '#ffffff' }}>{prefs.noticeTitle}</div>
+                        <div style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--hp-text-primary)' }}>{prefs.noticeTitle}</div>
                     )}
                     {prefs.noticeBody && (
-                        <div style={{ fontSize: '14px', color: '#e4e4e7', marginTop: '2px', lineHeight: 1.45 }}>
+                        <div style={{ fontSize: '14px', color: 'var(--hp-text-foreground)', marginTop: '2px', lineHeight: 1.45 }}>
                             {prefs.noticeBody}
                         </div>
                     )}
@@ -217,7 +225,7 @@ export default () => {
                                 gap: '8px',
                                 background: 'transparent',
                                 border: 'none',
-                                color: '#ffffff',
+                                color: 'var(--hp-text-primary)',
                                 fontSize: '16.5px',
                                 fontWeight: 700,
                                 cursor: 'pointer',
@@ -387,13 +395,14 @@ export default () => {
                                     }}
                                 >
                                     <div
+                                        className={'hp-seg-group'}
                                         style={{
                                             display: 'inline-flex',
                                             gap: '4px',
                                             padding: '3px',
                                             borderRadius: '9px',
-                                            background: 'rgba(12,10,9,0.75)',
-                                            border: '1px solid rgba(255,255,255,0.08)',
+                                            background: 'var(--tc-bg-nested)',
+                                            border: '1px solid var(--hp-border)',
                                         }}
                                     >
                                         {[
@@ -416,7 +425,7 @@ export default () => {
                                                         borderRadius: '7px',
                                                         border: 'none',
                                                         background: 'transparent',
-                                                        color: active ? '#fff' : '#a1a1aa',
+                                                        color: active ? '#fff' : 'var(--hp-text-muted)',
                                                         cursor: 'pointer',
                                                         display: 'inline-flex',
                                                         alignItems: 'center',
@@ -445,13 +454,14 @@ export default () => {
                                     </div>
 
                                     <div
+                                        className={'hp-seg-group'}
                                         style={{
                                             display: 'inline-flex',
                                             gap: '4px',
                                             padding: '3px',
                                             borderRadius: '9px',
-                                            background: 'rgba(12,10,9,0.75)',
-                                            border: '1px solid rgba(255,255,255,0.08)',
+                                            background: 'var(--tc-bg-nested)',
+                                            border: '1px solid var(--hp-border)',
                                         }}
                                     >
                                         {viewOptions.map((opt) => {
@@ -471,7 +481,7 @@ export default () => {
                                                         borderRadius: '7px',
                                                         border: 'none',
                                                         background: 'transparent',
-                                                        color: active ? '#fff' : '#a1a1aa',
+                                                        color: active ? '#fff' : 'var(--hp-text-muted)',
                                                         cursor: 'pointer',
                                                         display: 'inline-flex',
                                                         alignItems: 'center',
@@ -534,7 +544,7 @@ export default () => {
                                         <span className={'hp-icon-box'}>
                                             <ServerStackIcon size={17} />
                                         </span>
-                                        <div style={{ fontSize: '16.5px', fontWeight: 700, color: '#fff' }}>
+                                        <div style={{ fontSize: '16.5px', fontWeight: 700, color: 'var(--hp-text-primary)' }}>
                                             No Servers Yet
                                         </div>
                                         <p style={{ fontSize: '13.5px', color: 'var(--hp-text-muted)', margin: 0 }}>

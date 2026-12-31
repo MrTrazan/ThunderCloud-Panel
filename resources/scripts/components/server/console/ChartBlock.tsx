@@ -29,7 +29,7 @@ export default ({ title, subtitle, icon, legend, children }: ChartBlockProps) =>
                     </span>
                 )}
                 <div style={{ minWidth: 0 }}>
-                    <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#ffffff', margin: 0, lineHeight: 1.2 }}>
+                    <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--hp-text-primary)', margin: 0, lineHeight: 1.2 }}>
                         {title}
                     </h3>
                     {subtitle && (

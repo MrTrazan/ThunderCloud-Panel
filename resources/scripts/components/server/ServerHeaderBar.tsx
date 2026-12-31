@@ -173,10 +173,10 @@ export default function ServerHeaderBar() {
                                     gap: '6px',
                                     padding: '4px 10px',
                                     borderRadius: '7px',
-                                    backgroundColor: 'rgba(255,255,255,0.06)',
-                                    border: '1px solid rgba(255,255,255,0.08)',
+                                    backgroundColor: 'var(--tc-bg-nested)',
+                                    border: '1px solid var(--hp-border)',
                                     fontSize: 'clamp(10.5px, 2.8vw, 13px)',
-                                    color: '#f4f4f5',
+                                    color: 'var(--hp-text-primary)',
                                     cursor: 'pointer',
                                     whiteSpace: 'nowrap',
                                     maxWidth: '100%',
@@ -185,7 +185,7 @@ export default function ServerHeaderBar() {
                             >
                                 <GlobeOutlineIcon size={13} style={{ color: 'var(--hp-primary)', flexShrink: 0 }} />
                                 <span style={{ fontWeight: 600, flexShrink: 0 }}>IP Address :</span>
-                                <span style={{ color: '#e4e4e7', overflow: 'hidden', textOverflow: 'ellipsis' }}>{address}</span>
+                                <span style={{ color: 'var(--hp-text-foreground)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{address}</span>
                             </span>
                         </CopyOnClick>
                     </div>
@@ -203,7 +203,7 @@ export default function ServerHeaderBar() {
             >
                 <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '4px' }}>
-                        <span style={{ color: '#e4e4e7', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                        <span style={{ color: 'var(--hp-text-foreground)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                             <CpuOutlineIcon size={13} style={{ color: 'var(--hp-primary)' }} />
                             CPU : {stats.cpu.toFixed(2)}%
                         </span>
@@ -211,7 +211,7 @@ export default function ServerHeaderBar() {
                     <div className={'hp-bar-track'}>
                         <div className={barClass(cpuRatio)} style={{ width: `${Math.max(cpuRatio * 100, stats.cpu > 0 ? 3 : 0)}%` }} />
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: '#a1a1aa', marginTop: '3px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: 'var(--hp-text-muted)', marginTop: '3px' }}>
                         <span>0%</span>
                         <span>{server.limits.cpu ? `${server.limits.cpu}%` : '∞'}</span>
                     </div>
@@ -219,7 +219,7 @@ export default function ServerHeaderBar() {
 
                 <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '4px' }}>
-                        <span style={{ color: '#e4e4e7', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                        <span style={{ color: 'var(--hp-text-foreground)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                             <HardDriveOutlineIcon size={13} style={{ color: 'var(--hp-primary)' }} />
                             DISK : {formatGb(stats.disk)}
                         </span>
@@ -227,7 +227,7 @@ export default function ServerHeaderBar() {
                     <div className={'hp-bar-track'}>
                         <div className={barClass(diskRatio)} style={{ width: `${Math.max(diskRatio * 100, stats.disk > 0 ? 3 : 0)}%` }} />
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: '#a1a1aa', marginTop: '3px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: 'var(--hp-text-muted)', marginTop: '3px' }}>
                         <span>0GB</span>
                         <span>{server.limits.disk ? formatGb(diskLimitBytes, true) : '∞'}</span>
                     </div>
@@ -235,7 +235,7 @@ export default function ServerHeaderBar() {
 
                 <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '4px' }}>
-                        <span style={{ color: '#e4e4e7', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                        <span style={{ color: 'var(--hp-text-foreground)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                             <MemoryOutlineIcon size={13} style={{ color: 'var(--hp-primary)' }} />
                             RAM : {formatGb(stats.memory)}
                         </span>
@@ -243,7 +243,7 @@ export default function ServerHeaderBar() {
                     <div className={'hp-bar-track'}>
                         <div className={barClass(memRatio)} style={{ width: `${Math.max(memRatio * 100, stats.memory > 0 ? 3 : 0)}%` }} />
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: '#a1a1aa', marginTop: '3px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: 'var(--hp-text-muted)', marginTop: '3px' }}>
                         <span>0GB</span>
                         <span>{server.limits.memory ? formatGb(memLimitBytes, true) : '∞'}</span>
                     </div>

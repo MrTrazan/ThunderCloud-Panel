@@ -17,7 +17,7 @@ const ContentBox = ({ title, borderColor, showFlashes, showLoadingOverlay, child
         {title && (
             <h2
                 style={{
-                    color: '#ffffff',
+                    color: 'var(--hp-text-primary)',
                     fontSize: '18px',
                     fontWeight: 700,
                     marginBottom: '12px',

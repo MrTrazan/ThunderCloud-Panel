@@ -47,18 +47,6 @@
                         root.style.setProperty('--hp-primary-tint', 'rgba(' + rgb + ', 0.16)');
                         root.style.setProperty('--hp-primary-border', 'rgba(' + rgb + ', 0.45)');
                         root.style.setProperty('--hp-primary-border-soft', 'rgba(' + rgb + ', 0.25)');
-                        if (hexRe.test(c.background)) root.style.setProperty('--hp-bg', c.background);
-                        if (hexRe.test(c.accent)) root.style.setProperty('--hp-accent', c.accent);
-                        if (hexRe.test(c.secondary)) root.style.setProperty('--hp-secondary', c.secondary);
-                        if (hexRe.test(c.muted)) root.style.setProperty('--hp-muted', c.muted);
-                        if (hexRe.test(c.tooltip)) root.style.setProperty('--hp-tooltip', c.tooltip);
-                        if (hexRe.test(c.textPrimary)) root.style.setProperty('--hp-text-primary', c.textPrimary);
-                        if (hexRe.test(c.textForeground)) root.style.setProperty('--hp-text-foreground', c.textForeground);
-                        if (hexRe.test(c.textSecondary)) root.style.setProperty('--hp-text-secondary', c.textSecondary);
-                        if (hexRe.test(c.textMuted)) root.style.setProperty('--hp-text-muted', c.textMuted);
-                        if (hexRe.test(c.textDestructive)) root.style.setProperty('--hp-text-destructive', c.textDestructive);
-                        if (hexRe.test(c.destructive)) root.style.setProperty('--hp-destructive', c.destructive);
-                        if (hexRe.test(c.destructiveHover)) root.style.setProperty('--hp-destructive-hover', c.destructiveHover);
                         root.setAttribute('data-privacy', uiPrefs.privacyMode ? 'true' : 'false');
                         root.setAttribute('data-sidebar', uiPrefs.sidebarCollapsed ? 'collapsed' : 'expanded');
                         root.setAttribute('data-effect', prefs.showEffect === false ? 'false' : 'true');
@@ -66,8 +54,33 @@
                         var colorMode = ((!prefs.enforceTheme || isAdmin) && (uiPrefs.colorMode === 'light' || uiPrefs.colorMode === 'dark'))
                             ? uiPrefs.colorMode
                             : (prefs.colorMode === 'light' ? 'light' : 'dark');
+                        var isLight = colorMode === 'light';
                         root.setAttribute('data-color-mode', colorMode);
                         root.style.colorScheme = colorMode;
+                        if (isLight) {
+                            root.style.setProperty('--hp-bg', '#f1f5f9');
+                            root.style.setProperty('--hp-accent', '#e2e8f0');
+                            root.style.setProperty('--hp-secondary', '#e2e8f0');
+                            root.style.setProperty('--hp-muted', '#e2e8f0');
+                            root.style.setProperty('--hp-tooltip', '#0f172a');
+                            root.style.setProperty('--hp-text-primary', '#0f172a');
+                            root.style.setProperty('--hp-text-foreground', '#1e293b');
+                            root.style.setProperty('--hp-text-secondary', '#334155');
+                            root.style.setProperty('--hp-text-muted', '#64748b');
+                        } else {
+                            if (hexRe.test(c.background)) root.style.setProperty('--hp-bg', c.background);
+                            if (hexRe.test(c.accent)) root.style.setProperty('--hp-accent', c.accent);
+                            if (hexRe.test(c.secondary)) root.style.setProperty('--hp-secondary', c.secondary);
+                            if (hexRe.test(c.muted)) root.style.setProperty('--hp-muted', c.muted);
+                            if (hexRe.test(c.tooltip)) root.style.setProperty('--hp-tooltip', c.tooltip);
+                            if (hexRe.test(c.textPrimary)) root.style.setProperty('--hp-text-primary', c.textPrimary);
+                            if (hexRe.test(c.textForeground)) root.style.setProperty('--hp-text-foreground', c.textForeground);
+                            if (hexRe.test(c.textSecondary)) root.style.setProperty('--hp-text-secondary', c.textSecondary);
+                            if (hexRe.test(c.textMuted)) root.style.setProperty('--hp-text-muted', c.textMuted);
+                        }
+                        if (hexRe.test(c.textDestructive)) root.style.setProperty('--hp-text-destructive', c.textDestructive);
+                        if (hexRe.test(c.destructive)) root.style.setProperty('--hp-destructive', c.destructive);
+                        if (hexRe.test(c.destructiveHover)) root.style.setProperty('--hp-destructive-hover', c.destructiveHover);
                         if (typeof prefs.fontFamily === 'string' && /^[A-Za-z0-9 ]{1,40}$/.test(prefs.fontFamily) && (!prefs.addons || prefs.addons.customFonts !== false)) {
                             root.style.setProperty('--hp-font', "'" + prefs.fontFamily + "', 'Poppins', 'IBM Plex Sans', system-ui, sans-serif");
                             if (prefs.fontFamily !== 'Poppins') {

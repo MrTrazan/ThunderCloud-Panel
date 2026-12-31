@@ -132,7 +132,7 @@ export default forwardRef<HTMLFormElement, Props>(({ title, subtitle, icon, ...p
                             <span style={{ color: 'var(--hp-primary)', fontWeight: 600 }}>
                                 {((prefs.copyrightText || '').trim() || displayName)}&reg;
                             </span>
-                            <span style={{ color: '#ffffff', fontWeight: 700 }}>{new Date().getFullYear()}</span>
+                            <span style={{ color: 'var(--hp-text-primary)', fontWeight: 700 }}>{new Date().getFullYear()}</span>
                         </a>
                     </div>
                 </div>
