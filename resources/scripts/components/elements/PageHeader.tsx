@@ -5,7 +5,7 @@ import { IconProp } from '@fortawesome/fontawesome-svg-core';
 interface PageHeaderProps {
     icon: IconProp | React.ReactNode;
     title: string;
-    subtitle: string;
+    subtitle?: string;
     right?: React.ReactNode;
 }
 
@@ -18,7 +18,7 @@ export default function PageHeader({ icon, title, subtitle, right }: PageHeaderP
                 </span>
                 <div style={{ minWidth: 0 }}>
                     <h1 className={'hp-page-title'}>{title}</h1>
-                    <p className={'hp-page-subtitle'}>{subtitle}</p>
+                    {subtitle && <p className={'hp-page-subtitle'}>{subtitle}</p>}
                 </div>
             </div>
             {right && <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>{right}</div>}

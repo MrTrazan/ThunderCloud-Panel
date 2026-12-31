@@ -39,7 +39,6 @@ export default () => {
             <PageHeader
                 icon={<ActivityIcon size={17} />}
                 title={'Server Activity'}
-                subtitle={'Review server actions, console commands, and user changes'}
             />
             <ServerHeaderBar />
             <FlashMessageRender byKey={'server:activity'} />

@@ -5,9 +5,11 @@ import {
     EyeOffOutlineIcon,
     EyeOutlineIcon,
     LogOutOutlineIcon,
+    MoonOutlineIcon,
     PanelLeftIcon,
     SearchOutlineIcon,
     SettingsOutlineIcon,
+    SunOutlineIcon,
 } from '@/components/elements/HyperIcons';
 import SearchModal from '@/components/dashboard/search/SearchModal';
 import useEventListener from '@/plugins/useEventListener';
@@ -79,6 +81,22 @@ export default ({ onToggleSidebar }: NavigationBarProps) => {
                                 aria-label={'Search servers'}
                             >
                                 <SearchOutlineIcon size={15} />
+                            </button>
+                        </Tooltip>
+                    )}
+
+                    {prefs.addons.catalog?.['light-and-dark-mode'] !== false && (!prefs.enforceTheme || rootAdmin) && (
+                        <Tooltip
+                            placement={'bottom'}
+                            content={prefs.colorMode === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+                        >
+                            <button
+                                type={'button'}
+                                className={`hp-topbar-icon-btn ${prefs.colorMode === 'light' ? 'is-active' : ''}`}
+                                onClick={() => updatePrefs({ colorMode: prefs.colorMode === 'light' ? 'dark' : 'light' })}
+                                aria-label={'Toggle Dark or Light Mode'}
+                            >
+                                {prefs.colorMode === 'light' ? <MoonOutlineIcon size={15} /> : <SunOutlineIcon size={15} />}
                             </button>
                         </Tooltip>
                     )}

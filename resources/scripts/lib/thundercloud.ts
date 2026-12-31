@@ -90,6 +90,7 @@ export const DEFAULT_HYPER_COLORS: HyperColorTokens = {
 export type DashboardViewMode = 'grid' | 'wide' | 'list';
 export type CustomBgType = 'image' | 'video';
 export type LogoMode = 'artwork' | 'text' | 'both';
+export type ColorMode = 'dark' | 'light';
 export type NoticeType = 'info' | 'success' | 'warning' | 'danger';
 
 export const HYPER_FONTS = [
@@ -165,10 +166,13 @@ export const DEFAULT_HYPER_ADDONS: HyperAddonPrefs = {
 
 export interface HyperPrefs {
     colors: HyperColorTokens;
-    // Branding & Logo (DezerX-style Logo Mode + Dark/Light Artwork)
+    // Branding & Logo (Logo Mode + Dark/Light Artwork + Custom Colors)
     logoMode: LogoMode;
     logoUrl: string;
     logoLightUrl: string;
+    logoColor: string;
+    logoColor2: string;
+    colorMode: ColorMode;
     copyrightText: string;
     loginTitle: string;
     loginSubtitle: string;
@@ -225,6 +229,9 @@ export const DEFAULT_HYPER_PREFS: HyperPrefs = {
     logoMode: 'text',
     logoUrl: '',
     logoLightUrl: '',
+    logoColor: '',
+    logoColor2: '',
+    colorMode: 'dark',
     copyrightText: '',
     loginTitle: 'Login',
     loginSubtitle: 'Sign in to your account',
@@ -335,7 +342,7 @@ function isCurrentUserAdmin(): boolean {
     }
 }
 
-function readRawUiPrefs(): Partial<Pick<HyperPrefs, 'sidebarCollapsed' | 'dashboardView' | 'privacyMode'>> {
+function readRawUiPrefs(): Partial<Pick<HyperPrefs, 'sidebarCollapsed' | 'dashboardView' | 'privacyMode' | 'colorMode'>> {
     try {
         const raw = localStorage.getItem(UI_STORAGE_KEY);
         if (!raw) return {};
@@ -353,7 +360,11 @@ function readRawPrefs(): Partial<HyperPrefs> {
         // Admin-configured SiteConfiguration.hyperPrefs is authoritative across all users/sessions.
         const hasServerConfig = Object.keys(server).length > 0;
         if (hasServerConfig) {
-            return { ...server, ...ui };
+            const effectiveUi = { ...ui };
+            if (server.enforceTheme && !isCurrentUserAdmin()) {
+                delete effectiveUi.colorMode;
+            }
+            return { ...server, ...effectiveUi };
         }
         // Fallback if SiteConfiguration.hyperPrefs has not been saved yet on a fresh setup:
         // only trust browser-local theme overrides for an authenticated admin session.
@@ -510,11 +521,18 @@ export function getHyperPrefs(): HyperPrefs {
     const noticeType: NoticeType =
         rawNoticeType === 'success' || rawNoticeType === 'warning' || rawNoticeType === 'danger' ? rawNoticeType : 'info';
 
+    const colorMode: ColorMode = raw.colorMode === 'light' ? 'light' : 'dark';
+    const logoColor = raw.logoColor && HEX_RE.test(String(raw.logoColor).trim()) ? String(raw.logoColor).trim().toLowerCase() : '';
+    const logoColor2 = raw.logoColor2 && HEX_RE.test(String(raw.logoColor2).trim()) ? String(raw.logoColor2).trim().toLowerCase() : '';
+
     return {
         colors,
         logoMode,
         logoUrl: typeof raw.logoUrl === 'string' ? raw.logoUrl : '',
         logoLightUrl: typeof raw.logoLightUrl === 'string' ? raw.logoLightUrl : '',
+        logoColor,
+        logoColor2,
+        colorMode,
         copyrightText: typeof raw.copyrightText === 'string' ? raw.copyrightText : '',
         loginTitle: typeof raw.loginTitle === 'string' && raw.loginTitle.trim() ? raw.loginTitle : DEFAULT_HYPER_PREFS.loginTitle,
         loginSubtitle: typeof raw.loginSubtitle === 'string' && raw.loginSubtitle.trim() ? raw.loginSubtitle : DEFAULT_HYPER_PREFS.loginSubtitle,
@@ -579,9 +597,21 @@ export function applyHyperPrefs(prefs: HyperPrefs = getHyperPrefs()): void {
     root.setAttribute('data-privacy', prefs.privacyMode ? 'true' : 'false');
     root.setAttribute('data-sidebar', prefs.sidebarCollapsed ? 'collapsed' : 'expanded');
     root.setAttribute('data-effect', prefs.showEffect ? 'true' : 'false');
+    root.setAttribute('data-color-mode', prefs.colorMode === 'light' ? 'light' : 'dark');
+    root.style.colorScheme = prefs.colorMode === 'light' ? 'light' : 'dark';
 
     const radiusPx = prefs.cardRadius === 'sharp' ? '6px' : prefs.cardRadius === 'soft' ? '18px' : '12px';
     root.style.setProperty('--hp-radius', radiusPx);
+    if (prefs.logoColor) {
+        root.style.setProperty('--hp-logo-color', prefs.logoColor);
+    } else {
+        root.style.removeProperty('--hp-logo-color');
+    }
+    if (prefs.logoColor2) {
+        root.style.setProperty('--hp-logo-color-2', prefs.logoColor2);
+    } else {
+        root.style.removeProperty('--hp-logo-color-2');
+    }
 
     // Exact Hyper V1 variables
     root.style.setProperty('--hp-primary', c.primary);
@@ -672,6 +702,7 @@ export function saveHyperPrefs(next: HyperPrefs): HyperPrefs {
                 sidebarCollapsed: next.sidebarCollapsed,
                 dashboardView: next.dashboardView,
                 privacyMode: next.privacyMode,
+                colorMode: next.colorMode,
             })
         );
         if (isCurrentUserAdmin()) {
@@ -713,6 +744,7 @@ export function updateHyperPrefs(patch: HyperPrefsPatch): HyperPrefs {
                   typeof patch.sidebarCollapsed === 'boolean' ? patch.sidebarCollapsed : current.sidebarCollapsed,
               dashboardView: patch.dashboardView ?? current.dashboardView,
               privacyMode: typeof patch.privacyMode === 'boolean' ? patch.privacyMode : current.privacyMode,
+              colorMode: current.enforceTheme ? current.colorMode : patch.colorMode ?? current.colorMode,
           };
 
     return saveHyperPrefs(next);

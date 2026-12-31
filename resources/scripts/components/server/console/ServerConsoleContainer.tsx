@@ -27,7 +27,6 @@ const ServerConsoleContainer = () => {
             <PageHeader
                 icon={<TerminalOutlineIcon size={17} />}
                 title={'Server Console'}
-                subtitle={'Monitor live output and manage server power'}
             />
 
             <ServerHeaderBar />

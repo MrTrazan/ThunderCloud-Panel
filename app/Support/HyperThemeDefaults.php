@@ -30,6 +30,9 @@ class HyperThemeDefaults
             'logoMode' => 'text',
             'logoUrl' => '',
             'logoLightUrl' => '',
+            'logoColor' => '',
+            'logoColor2' => '',
+            'colorMode' => 'dark',
             'copyrightText' => '',
             'loginTitle' => 'Login',
             'loginSubtitle' => 'Sign in to your account',
@@ -159,6 +162,17 @@ class HyperThemeDefaults
 
         if (isset($input['logoMode']) && in_array($input['logoMode'], ['artwork', 'text', 'both'], true)) {
             $out['logoMode'] = $input['logoMode'];
+        }
+
+        if (isset($input['colorMode']) && in_array($input['colorMode'], ['dark', 'light'], true)) {
+            $out['colorMode'] = $input['colorMode'];
+        }
+
+        foreach (['logoColor', 'logoColor2'] as $logoHexKey) {
+            if (array_key_exists($logoHexKey, $input)) {
+                $v = is_string($input[$logoHexKey]) ? trim($input[$logoHexKey]) : '';
+                $out[$logoHexKey] = ($v !== '' && preg_match('/^#[0-9a-fA-F]{6}$/', $v) === 1) ? strtolower($v) : '';
+            }
         }
 
         $out['logoUrl'] = self::sanitizeMediaUrl($input['logoUrl'] ?? $out['logoUrl']);

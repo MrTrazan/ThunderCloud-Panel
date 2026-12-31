@@ -5,7 +5,7 @@
 @endsection
 
 @section('content-header')
-    <h1 style="font-size:26px;font-weight:700;">Addon Manager <small style="font-size:15px;">Manage live built-in utilities, Minecraft tools, and companion panel addons.</small></h1>
+    <h1 style="font-size:26px;font-weight:700;">Addon Manager</h1>
     <ol class="breadcrumb" style="font-size:13px;">
         <li><a href="{{ route('admin.index') }}">Admin</a></li>
         <li class="active">Addon Manager</li>
@@ -471,7 +471,6 @@
     <div class="hp-am-head">
         <div>
             <div style="font-size:18px;font-weight:700;color:#fff;">Addons <span id="hp-am-count" style="font-size:13.5px;color:var(--hp-primary);font-weight:600;margin-left:8px;"></span></div>
-            <div style="font-size:13px;color:#a1a1aa;margin-top:2px;">Toggle live built-in utilities immediately or configure companion addon flags across your panel.</div>
         </div>
         <div style="position:relative;width:min(320px, 100%);">
             <i class="fa fa-search" style="position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#71717a;"></i>

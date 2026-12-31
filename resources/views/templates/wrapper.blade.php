@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-theme="rose" data-privacy="false" data-sidebar="expanded" data-effect="true">
+<html data-theme="rose" data-color-mode="dark" data-privacy="false" data-sidebar="expanded" data-effect="true">
     <head>
         <title>{{ config('app.name', 'ThunderCloud') }} I Dashboard</title>
 
@@ -62,6 +62,12 @@
                         root.setAttribute('data-privacy', uiPrefs.privacyMode ? 'true' : 'false');
                         root.setAttribute('data-sidebar', uiPrefs.sidebarCollapsed ? 'collapsed' : 'expanded');
                         root.setAttribute('data-effect', prefs.showEffect === false ? 'false' : 'true');
+                        var isAdmin = @json((bool) optional(Auth::user())->root_admin);
+                        var colorMode = ((!prefs.enforceTheme || isAdmin) && (uiPrefs.colorMode === 'light' || uiPrefs.colorMode === 'dark'))
+                            ? uiPrefs.colorMode
+                            : (prefs.colorMode === 'light' ? 'light' : 'dark');
+                        root.setAttribute('data-color-mode', colorMode);
+                        root.style.colorScheme = colorMode;
                         if (typeof prefs.fontFamily === 'string' && /^[A-Za-z0-9 ]{1,40}$/.test(prefs.fontFamily) && (!prefs.addons || prefs.addons.customFonts !== false)) {
                             root.style.setProperty('--hp-font', "'" + prefs.fontFamily + "', 'Poppins', 'IBM Plex Sans', system-ui, sans-serif");
                             if (prefs.fontFamily !== 'Poppins') {

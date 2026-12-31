@@ -500,6 +500,26 @@
             {{-- 3. THEME --}}
             <div class="hp-tab-panel" data-panel="theme" style="display:none;">
                 <div class="hp-sec-head"><span>Color Theme</span><i></i></div>
+
+                <p class="hp-field-title">Appearance Mode</p>
+                <p class="hp-field-sub">Choose default dark or light appearance (users can also toggle in the topbar unless enforced).</p>
+                <div class="hp-mode-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+                    <button type="button" class="hp-mode-card" data-color-mode="dark">
+                        <div class="hp-mode-box" style="background:#0c0a09;border-color:rgba(255,255,255,0.12);gap:8px;">
+                            <span style="width:18px;height:18px;border-radius:99px;background:#1f2937;border:2px solid #f43f5e;"></span>
+                            <span style="font-size:13px;font-weight:700;color:#fff;">Dark</span>
+                        </div>
+                        <span style="font-size:12.5px;color:#f4f4f5;font-weight:600;">Dark Mode</span>
+                    </button>
+                    <button type="button" class="hp-mode-card" data-color-mode="light">
+                        <div class="hp-mode-box" style="background:#f1f5f9;border-color:rgba(15,23,42,0.12);gap:8px;">
+                            <span style="width:18px;height:18px;border-radius:99px;background:#ffffff;border:2px solid #f43f5e;"></span>
+                            <span style="font-size:13px;font-weight:700;color:#0f172a;">Light</span>
+                        </div>
+                        <span style="font-size:12.5px;color:#f4f4f5;font-weight:600;">Light Mode</span>
+                    </button>
+                </div>
+
                 <p class="hp-field-title">17 Hyper Accent Presets</p>
                 <p class="hp-field-sub">Updates aurora, globe, active buttons, links, scrollbars, and liquid waves together.</p>
                 <div class="hp-swatches" id="hp-swatch-grid"></div>
@@ -560,6 +580,19 @@
                     <input type="file" id="hp-logo-light-file" accept="image/*" style="display:none">
                     <button type="button" class="hp-adm-sqbtn" id="hp-logo-light-upload" title="Upload"><i class="fa fa-upload"></i></button>
                     <button type="button" class="hp-adm-sqbtn" id="hp-logo-light-clear" title="Clear"><i class="fa fa-trash"></i></button>
+                </div>
+
+                <p class="hp-field-title">Logo Text &amp; Accent Colors</p>
+                <p class="hp-field-sub">Pick a custom Logo color (add a second color to create a gradient wordmark).</p>
+                <div class="hp-input-row" style="margin-bottom:8px;">
+                    <input type="color" id="hp-logo-color-picker" value="#ffffff" style="width:46px;height:42px;border:none;background:none;cursor:pointer;">
+                    <input type="text" id="hp-logo-color-hex" class="hp-adm-input" style="font-family:monospace;" placeholder="Default (Theme text color)">
+                    <button type="button" class="hp-adm-sqbtn" id="hp-logo-color-clear" title="Reset Logo Color"><i class="fa fa-undo"></i></button>
+                </div>
+                <div class="hp-input-row">
+                    <input type="color" id="hp-logo-color2-picker" value="#f43f5e" style="width:46px;height:42px;border:none;background:none;cursor:pointer;">
+                    <input type="text" id="hp-logo-color2-hex" class="hp-adm-input" style="font-family:monospace;" placeholder="Optional 2nd gradient hex (e.g. #f43f5e)">
+                    <button type="button" class="hp-adm-sqbtn" id="hp-logo-color2-clear" title="Clear Gradient Color"><i class="fa fa-trash"></i></button>
                 </div>
 
                 <div class="hp-sec-head" style="margin-top:8px;"><span>Panel Background</span><i></i></div>
@@ -773,8 +806,8 @@
 
                 {{-- VIRTUAL DASHBOARD VIEWPORT (820px wide) --}}
                 <div id="hp-pv-dashboard" style="position:relative;z-index:2;display:grid;grid-template-columns:188px 1fr;width:820px;height:520px;">
-                    <div style="background:rgba(15,14,14,0.92);border-right:1px solid rgba(255,255,255,0.08);padding:16px 12px;display:flex;flex-direction:column;gap:4px;">
-                        <div id="hp-live-brand" style="min-height:36px;display:flex;align-items:center;gap:9px;margin-bottom:10px;font-weight:700;font-size:16px;color:#fff;text-transform:uppercase;overflow:hidden;">{{ $siteName }}</div>
+                    <div id="hp-pv-sidebar" style="background:rgba(15,14,14,0.92);border-right:1px solid rgba(255,255,255,0.08);padding:16px 12px;display:flex;flex-direction:column;gap:4px;">
+                        <div id="hp-live-brand" style="min-height:36px;display:flex;align-items:center;justify-content:center;text-align:center;gap:9px;margin-bottom:10px;font-weight:700;font-size:16px;color:#fff;text-transform:uppercase;overflow:hidden;">{{ $siteName }}</div>
                         <div style="padding:8px 11px;border-radius:8px;background:rgba(var(--hp-primary-rgb),0.16);color:var(--hp-primary);font-size:12.5px;font-weight:600;">My Servers</div>
                         <div style="padding:7px 11px;font-size:12.5px;color:#d4d4d8;">Order Servers</div>
                         <div style="padding:7px 11px;font-size:12.5px;color:#d4d4d8;">Billing &amp; Payments</div>
@@ -795,7 +828,7 @@
                     <div style="padding:22px 24px;display:flex;flex-direction:column;gap:16px;min-width:0;">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;">
                             <div>
-                                <div style="font-size:21px;font-weight:700;color:#fff;line-height:1.15;">Dashboard</div>
+                                <div id="hp-pv-dash-title" style="font-size:21px;font-weight:700;color:#fff;line-height:1.15;">Dashboard</div>
                                 <div style="font-size:13px;color:var(--hp-primary);margin-top:2px;">Manage your game servers</div>
                             </div>
                             <button type="button" style="background:var(--hp-primary);border:none;color:#fff;padding:8px 16px;border-radius:8px;font-size:12px;font-weight:700;letter-spacing:0.03em;white-space:nowrap;">SHOWING YOUR SERVERS</button>
@@ -848,7 +881,7 @@
 
                 {{-- VIRTUAL LOGIN SCREEN VIEWPORT (820px wide) --}}
                 <div id="hp-pv-login" style="position:relative;z-index:2;display:none;flex-direction:column;width:820px;height:520px;padding:24px;align-items:center;justify-content:center;">
-                    <div class="hp-pv-card" style="width:360px;background:rgba(19,17,17,0.90);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:26px;box-shadow:0 24px 64px rgba(0,0,0,0.6);">
+                    <div id="hp-pv-login-card" class="hp-pv-card" style="width:360px;background:rgba(19,17,17,0.90);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:26px;box-shadow:0 24px 64px rgba(0,0,0,0.6);">
                         <div style="font-size:20px;font-weight:700;color:#fff;" id="hp-pv-login-title">Login</div>
                         <div style="font-size:13px;color:var(--hp-primary);margin-top:2px;margin-bottom:18px;" id="hp-pv-login-sub">Sign in to your account</div>
                         <div style="height:36px;border-radius:8px;background:#0e0d0c;border:1px solid rgba(255,255,255,0.1);margin-bottom:10px;padding:0 12px;display:flex;align-items:center;color:#71717a;font-size:12.5px;">Username or email</div>
@@ -1011,6 +1044,9 @@
         document.querySelectorAll('[data-radius]').forEach(function (el) {
             el.classList.toggle('is-selected', el.getAttribute('data-radius') === (PREFS.cardRadius || 'balanced'));
         });
+        document.querySelectorAll('[data-color-mode]').forEach(function (el) {
+            el.classList.toggle('is-selected', el.getAttribute('data-color-mode') === (PREFS.colorMode === 'light' ? 'light' : 'dark'));
+        });
 
         var pHexEl = document.getElementById('hp-primary-hex');
         if (document.activeElement !== pHexEl) pHexEl.value = PREFS.colors.primary || '#f43f5e';
@@ -1018,6 +1054,13 @@
         var bHexEl = document.getElementById('hp-bg-hex');
         if (document.activeElement !== bHexEl) bHexEl.value = PREFS.colors.background || '#0c0a09';
         document.getElementById('hp-bg-picker').value = PREFS.colors.background || '#0c0a09';
+
+        var lc1El = document.getElementById('hp-logo-color-hex');
+        if (document.activeElement !== lc1El) lc1El.value = PREFS.logoColor || '';
+        document.getElementById('hp-logo-color-picker').value = (PREFS.logoColor && /^#[0-9a-fA-F]{6}$/.test(PREFS.logoColor)) ? PREFS.logoColor : '#ffffff';
+        var lc2El = document.getElementById('hp-logo-color2-hex');
+        if (document.activeElement !== lc2El) lc2El.value = PREFS.logoColor2 || '';
+        document.getElementById('hp-logo-color2-picker').value = (PREFS.logoColor2 && /^#[0-9a-fA-F]{6}$/.test(PREFS.logoColor2)) ? PREFS.logoColor2 : (PREFS.colors.primary || '#f43f5e');
 
         document.getElementById('hp-logo-url').value = PREFS.logoUrl || '';
         document.getElementById('hp-logo-light-url').value = PREFS.logoLightUrl || '';
@@ -1081,10 +1124,33 @@
         var bgBox = document.getElementById('hp-preview-bg-box');
         var liveBg = document.getElementById('hp-live-bg-layer');
         var scaler = document.getElementById('hp-pv-scaler');
+        var isLightPv = PREFS.colorMode === 'light';
         document.getElementById('hp-pv-aurora').style.display = PREFS.showEffect === false ? 'none' : 'block';
         if (scaler) {
-            scaler.style.backgroundColor = (PREFS.colors && /^#[0-9a-fA-F]{6}$/.test(PREFS.colors.background)) ? PREFS.colors.background : '#0c0a09';
+            scaler.style.backgroundColor = isLightPv
+                ? '#f1f5f9'
+                : ((PREFS.colors && /^#[0-9a-fA-F]{6}$/.test(PREFS.colors.background)) ? PREFS.colors.background : '#0c0a09');
         }
+        var pvSidebar = document.getElementById('hp-pv-sidebar');
+        if (pvSidebar) {
+            pvSidebar.style.background = isLightPv ? 'rgba(255,255,255,0.96)' : 'rgba(15,14,14,0.92)';
+            pvSidebar.style.borderRightColor = isLightPv ? 'rgba(15,23,42,0.10)' : 'rgba(255,255,255,0.08)';
+            pvSidebar.style.color = isLightPv ? '#334155' : '#d4d4d8';
+        }
+        var pvDashTitle = document.getElementById('hp-pv-dash-title');
+        if (pvDashTitle) pvDashTitle.style.color = isLightPv ? '#0f172a' : '#fff';
+        var pvLoginCard = document.getElementById('hp-pv-login-card');
+        if (pvLoginCard) {
+            pvLoginCard.style.background = isLightPv ? 'rgba(255,255,255,0.96)' : 'rgba(19,17,17,0.90)';
+            pvLoginCard.style.borderColor = isLightPv ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.08)';
+        }
+        var pvLoginTitle = document.getElementById('hp-pv-login-title');
+        if (pvLoginTitle) pvLoginTitle.style.color = isLightPv ? '#0f172a' : '#fff';
+        document.querySelectorAll('#hp-pv-dashboard .hp-pv-card').forEach(function (card) {
+            card.style.background = isLightPv
+                ? 'rgba(255,255,255,0.96)'
+                : 'linear-gradient(155deg, rgba(24,22,22,0.94), rgba(12,11,11,0.97))';
+        });
         if (bgSrc) {
             var blurStyle = bgBl > 0 ? 'filter:blur(' + bgBl + 'px);transform:scale(1.06);' : '';
             bgBox.innerHTML = PREFS.customBgType === 'video'
@@ -1106,13 +1172,21 @@
         }
 
         var brand = document.getElementById('hp-live-brand');
-        var src = darkSrc || lightSrc;
+        var src = isLightPv ? (lightSrc || darkSrc) : (darkSrc || lightSrc);
+        var lc1 = (PREFS.logoColor || '').trim();
+        var lc2 = (PREFS.logoColor2 || '').trim();
+        var textSpanStyle = (lc1 && lc2)
+            ? 'background-image:linear-gradient(90deg,' + esc(lc1) + ',' + esc(lc2) + ');-webkit-background-clip:text;-webkit-text-fill-color:transparent;color:' + esc(lc1) + ';'
+            : lc1
+            ? 'color:' + esc(lc1) + ';'
+            : 'color:' + (isLightPv ? '#0f172a' : '#fff') + ';';
+
         if (PREFS.logoMode === 'artwork' && src) {
             brand.innerHTML = '<img src="' + esc(src) + '" style="height:28px;max-width:140px;object-fit:contain;border-radius:6px;">';
         } else if (PREFS.logoMode === 'both' && src) {
-            brand.innerHTML = '<img src="' + esc(src) + '" style="width:26px;height:26px;object-fit:cover;border-radius:6px;"><span>' + esc(SITE_NAME) + '</span>';
+            brand.innerHTML = '<img src="' + esc(src) + '" style="width:26px;height:26px;object-fit:cover;border-radius:6px;"><span style="' + textSpanStyle + '">' + esc(SITE_NAME) + '</span>';
         } else {
-            brand.textContent = SITE_NAME;
+            brand.innerHTML = '<span style="' + textSpanStyle + '">' + esc(SITE_NAME) + '</span>';
         }
         var cLabel = (PREFS.copyrightText || '').trim() || SITE_NAME;
         document.getElementById('hp-live-footer').innerHTML = '<span style="color:var(--hp-primary);font-weight:600;">' + esc(cLabel) + '&reg;</span> <strong style="color:#fff;">{{ date('Y') }}</strong>';
@@ -1206,6 +1280,9 @@
     document.querySelectorAll('[data-radius]').forEach(function (btn) {
         btn.onclick = function () { PREFS.cardRadius = btn.getAttribute('data-radius'); setDirty(true); render(); };
     });
+    document.querySelectorAll('[data-color-mode]').forEach(function (btn) {
+        btn.onclick = function () { PREFS.colorMode = btn.getAttribute('data-color-mode'); setDirty(true); render(); };
+    });
     document.querySelectorAll('[data-bool]').forEach(function (btn) {
         btn.onclick = function () { var k = btn.getAttribute('data-bool'); PREFS[k] = !PREFS[k]; setDirty(true); render(); };
     });
@@ -1226,6 +1303,12 @@
     bindInput('hp-primary-picker', function (v) { PREFS.colors.primary = v; PREFS.colors.primaryHover = v; });
     bindInput('hp-primary-hex', function (v) { if (/^#[0-9a-fA-F]{6}$/.test(v)) { PREFS.colors.primary = v.toLowerCase(); PREFS.colors.primaryHover = v.toLowerCase(); } });
     document.getElementById('hp-primary-hex').addEventListener('blur', render);
+    bindInput('hp-logo-color-picker', function (v) { PREFS.logoColor = v.toLowerCase(); });
+    bindInput('hp-logo-color-hex', function (v) { if (!v.trim()) { PREFS.logoColor = ''; } else if (/^#[0-9a-fA-F]{6}$/.test(v.trim())) { PREFS.logoColor = v.trim().toLowerCase(); } });
+    document.getElementById('hp-logo-color-clear').onclick = function () { PREFS.logoColor = ''; setDirty(true); render(); };
+    bindInput('hp-logo-color2-picker', function (v) { PREFS.logoColor2 = v.toLowerCase(); if (!PREFS.logoColor) PREFS.logoColor = '#ffffff'; });
+    bindInput('hp-logo-color2-hex', function (v) { if (!v.trim()) { PREFS.logoColor2 = ''; } else if (/^#[0-9a-fA-F]{6}$/.test(v.trim())) { PREFS.logoColor2 = v.trim().toLowerCase(); if (!PREFS.logoColor) PREFS.logoColor = '#ffffff'; } });
+    document.getElementById('hp-logo-color2-clear').onclick = function () { PREFS.logoColor2 = ''; setDirty(true); render(); };
     bindInput('hp-bg-picker', function (v) { PREFS.colors.background = v; });
     bindInput('hp-bg-hex', function (v) { if (/^#[0-9a-fA-F]{6}$/.test(v)) { PREFS.colors.background = v.toLowerCase(); } });
     document.getElementById('hp-bg-hex').addEventListener('blur', render);

@@ -17,7 +17,32 @@ interface HyperBrandProps {
 export default function HyperBrand({ displayName, collapsed = false, modeOverride, logoUrlOverride }: HyperBrandProps) {
     const [prefs] = useHyperPrefs();
     const mode = modeOverride ?? prefs.logoMode;
-    const src = (logoUrlOverride ?? prefs.logoUrl ?? '').trim() || (prefs.logoLightUrl || '').trim();
+    const isLight = prefs.colorMode === 'light';
+    const src = (
+        logoUrlOverride ??
+        (isLight ? (prefs.logoLightUrl || '').trim() || (prefs.logoUrl || '').trim() : (prefs.logoUrl || '').trim() || (prefs.logoLightUrl || '').trim())
+    );
+    const c1 = (prefs.logoColor || '').trim();
+    const c2 = (prefs.logoColor2 || '').trim();
+
+    const textColorStyle: React.CSSProperties | undefined =
+        c1 && c2
+            ? {
+                  backgroundImage: `linear-gradient(90deg, ${c1}, ${c2})`,
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  color: c1,
+              }
+            : c1
+            ? { color: c1 }
+            : undefined;
+
+    const artStyleTint: React.CSSProperties = c1
+        ? {
+              boxShadow: `0 0 14px ${c1}44`,
+              border: `1px solid ${c1}66`,
+          }
+        : {};
 
     if (collapsed) {
         if (src) {
@@ -31,6 +56,7 @@ export default function HyperBrand({ displayName, collapsed = false, modeOverrid
                         borderRadius: '7px',
                         objectFit: 'cover',
                         display: 'block',
+                        ...artStyleTint,
                     }}
                 />
             );
@@ -41,11 +67,11 @@ export default function HyperBrand({ displayName, collapsed = false, modeOverrid
                     width: '30px',
                     height: '30px',
                     borderRadius: '7px',
-                    background: 'rgba(var(--hp-primary-rgb), 0.14)',
+                    background: c1 && c2 ? `linear-gradient(135deg, ${c1}33, ${c2}33)` : c1 ? `${c1}26` : 'rgba(var(--hp-primary-rgb), 0.14)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: 'var(--hp-primary)',
+                    color: c1 || 'var(--hp-primary)',
                     fontWeight: 700,
                     fontSize: '14px',
                 }}
@@ -61,11 +87,13 @@ export default function HyperBrand({ displayName, collapsed = false, modeOverrid
                 src={src}
                 alt={displayName}
                 style={{
-                    height: '30px',
+                    height: '32px',
                     maxWidth: '176px',
                     borderRadius: '6px',
                     objectFit: 'contain',
                     display: 'block',
+                    margin: '0 auto',
+                    ...artStyleTint,
                 }}
             />
         );
@@ -73,7 +101,7 @@ export default function HyperBrand({ displayName, collapsed = false, modeOverrid
 
     if (mode === 'both' && src) {
         return (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '9px', minWidth: 0 }}>
                 <img
                     src={src}
                     alt={displayName}
@@ -84,12 +112,19 @@ export default function HyperBrand({ displayName, collapsed = false, modeOverrid
                         objectFit: 'cover',
                         flexShrink: 0,
                         display: 'block',
+                        ...artStyleTint,
                     }}
                 />
-                <span className={'hp-wordmark'}>{displayName}</span>
+                <span className={'hp-wordmark'} style={textColorStyle}>
+                    {displayName}
+                </span>
             </span>
         );
     }
 
-    return <span className={'hp-wordmark'}>{displayName}</span>;
+    return (
+        <span className={'hp-wordmark'} style={textColorStyle}>
+            {displayName}
+        </span>
+    );
 }

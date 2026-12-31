@@ -357,14 +357,21 @@ export default function McUtilsContainer() {
         setPullingId(`${verType}-${row.version}`);
         setBanner(null);
         try {
-            const filename = `server-${verType.toLowerCase()}-${row.version}.jar`;
+            const rootEntries = await loadDirectory(uuid, '/').catch(() => [] as FileObject[]);
+            if (rootEntries.some((f) => f.isFile && f.name === 'server.jar')) {
+                await deleteFiles(uuid, '/', ['server.jar']).catch(() => undefined);
+            }
             await http.post(`/api/client/servers/${uuid}/files/pull`, {
                 url: row.jarUrl,
                 directory: '/',
-                filename,
+                filename: 'server.jar',
+                use_header: false,
                 foreground: false,
             });
-            setBanner({ kind: 'ok', text: `Started downloading ${filename} into /. Set your Startup JAR or rename to server.jar once finished.` });
+            setBanner({
+                kind: 'ok',
+                text: `Downloading ${verType} ${row.version} directly as /server.jar — wait a few seconds before starting your server.`,
+            });
         } catch (err) {
             setBanner({ kind: 'err', text: `Jar download failed: ${httpErrorToHuman(err)}` });
         } finally {

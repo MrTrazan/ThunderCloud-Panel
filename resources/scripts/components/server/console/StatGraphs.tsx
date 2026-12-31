@@ -87,15 +87,14 @@ export default () => {
 
     return (
         <>
-            <ChartBlock title={'CPU Load'} subtitle={'Processor usage in real-time'} icon={faMicrochip}>
+            <ChartBlock title={'CPU Load'} icon={faMicrochip}>
                 <Line {...cpu.props} />
             </ChartBlock>
-            <ChartBlock title={'Memory'} subtitle={'RAM usage in real-time'} icon={faMemory}>
+            <ChartBlock title={'Memory'} icon={faMemory}>
                 <Line {...memory.props} />
             </ChartBlock>
             <ChartBlock
                 title={'Network Activity'}
-                subtitle={'Data speed in real-time'}
                 icon={faNetworkWired}
                 legend={
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
