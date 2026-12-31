@@ -123,6 +123,10 @@ function ServerRowComponent({
         };
     }, [isSuspended, server.isNodeUnderMaintenance, server.uuid]);
 
+    const status = stats?.status;
+    const isOnline = status === 'running';
+    const isOffline = !status || status === 'offline';
+
     const sendPower = (e: React.MouseEvent, signal: 'start' | 'stop' | 'restart' | 'kill') => {
         e.preventDefault();
         e.stopPropagation();
@@ -157,10 +161,6 @@ function ServerRowComponent({
     const diskVal = stats?.diskUsageInBytes ?? 0;
     const diskLimitBytes = server.limits.disk ? mbToBytes(server.limits.disk) : 0;
     const diskRatio = diskLimitBytes > 0 ? Math.min(1, Math.max(0, diskVal / diskLimitBytes)) : 0;
-
-    const status = stats?.status;
-    const isOnline = status === 'running';
-    const isOffline = !status || status === 'offline';
 
     const statusLabel = isSuspended
         ? 'SUSPENDED'

@@ -83,7 +83,7 @@
                         <ul class="nav navbar-nav">
                             <li>
                                 <a href="{{ route('admin.update', ['check' => 1]) }}" data-toggle="tooltip" data-placement="bottom" title="Check GitHub Updates" style="font-weight:700;color:var(--hp-primary,#f43f5e) !important;">
-                                    <i class="fa fa-cloud-download"></i> <span class="hidden-xs">PANEL-UPDATE</span>
+                                    <i class="fa fa-cloud-download"></i> <span class="hidden-xs">Panel Update</span>
                                 </a>
                             </li>
                             <li class="user-menu">
@@ -119,7 +119,7 @@
                         </li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.update') ?: 'active' }}">
                             <a href="{{ route('admin.update', ['check' => 1]) }}">
-                                <i class="fa fa-cloud-download"></i> <span>PANEL-UPDATE</span>
+                                <i class="fa fa-cloud-download"></i> <span>Panel Update</span>
                             </a>
                         </li>
                         <li class="header">APPEARANCE &amp; ADDONS</li>

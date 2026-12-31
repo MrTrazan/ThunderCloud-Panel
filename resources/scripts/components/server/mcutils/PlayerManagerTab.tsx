@@ -359,6 +359,13 @@ export default function PlayerManagerTab({
     };
 
     const nbt = details?.nbt;
+    const nbtInventory = nbt && Array.isArray(nbt.inventory) ? nbt.inventory : [];
+    const nbtEnderChest = nbt && Array.isArray(nbt.enderChest) ? nbt.enderChest : [];
+    const nbtGameModeName =
+        typeof nbt?.gameModeName === 'string' && nbt.gameModeName.trim()
+            ? nbt.gameModeName
+            : ['Survival', 'Creative', 'Adventure', 'Spectator'][Number(nbt?.gameMode ?? 0)] || 'Survival';
+    const nbtPos = nbt?.pos && typeof nbt.pos === 'object' ? nbt.pos : null;
     const isSelOnline = selectedPlayer ? onlineSet.has(selectedPlayer.name.toLowerCase()) : false;
 
     return (
@@ -607,7 +614,7 @@ export default function PlayerManagerTab({
                                                     <span className={isSelOnline ? 'hp-dot-online' : 'hp-dot-offline'} />
                                                     {isSelOnline ? 'ONLINE' : 'OFFLINE'}
                                                 </span>
-                                                {nbt && <span className={'hp-chip'}>{nbt.gameModeName}</span>}
+                                                {nbt && <span className={'hp-chip'}>{nbtGameModeName}</span>}
                                             </div>
                                             <div style={{ fontSize: '12px', color: '#a1a1aa', fontFamily: 'monospace', marginTop: '3px', wordBreak: 'break-all' }}>
                                                 UUID: {selectedPlayer.uuid || 'Will resolve on action'}
@@ -678,7 +685,7 @@ export default function PlayerManagerTab({
                                         <div style={{ padding: '10px 12px', borderRadius: '10px', backgroundColor: 'rgba(12,10,9,0.78)', border: '1px solid rgba(255,255,255,0.06)' }}>
                                             <div style={{ fontSize: '11.5px', color: '#a1a1aa' }}>Position</div>
                                             <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#fff', marginTop: '4px', fontFamily: 'monospace' }}>
-                                                {nbt ? `${Math.round(nbt.pos.x)}, ${Math.round(nbt.pos.y)}, ${Math.round(nbt.pos.z)}` : '—'}
+                                                {nbtPos ? `${Math.round(Number(nbtPos.x) || 0)}, ${Math.round(Number(nbtPos.y) || 0)}, ${Math.round(Number(nbtPos.z) || 0)}` : '—'}
                                             </div>
                                         </div>
                                         {details?.stats && (
@@ -707,7 +714,7 @@ export default function PlayerManagerTab({
                                                 <button
                                                     key={gm}
                                                     type={'button'}
-                                                    className={nbt && nbt.gameModeName.toLowerCase() === gm ? 'hp-btn-primary' : 'hp-btn-dark'}
+                                                    className={nbt && nbtGameModeName.toLowerCase() === gm ? 'hp-btn-primary' : 'hp-btn-dark'}
                                                     disabled={!isRunning || actionBusy}
                                                     style={{ padding: '6px 11px', fontSize: '12px' }}
                                                     onClick={() => runCommand(`gamemode ${gm} ${selectedPlayer.name}`, `Set ${selectedPlayer.name} to ${gm}.`)}
@@ -843,7 +850,7 @@ export default function PlayerManagerTab({
                                     <div>
                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
                                             <span style={{ fontSize: '14px', fontWeight: 700, color: '#fff' }}>
-                                                Saved Inventory ({nbt?.inventory.length ?? 0} items) &amp; Ender Chest ({nbt?.enderChest.length ?? 0})
+                                                Saved Inventory ({nbtInventory.length} items) &amp; Ender Chest ({nbtEnderChest.length})
                                             </span>
                                             {selectedPlayer.uuid && (
                                                 <button
@@ -864,13 +871,13 @@ export default function PlayerManagerTab({
                                             <div style={{ padding: '16px', borderRadius: '10px', backgroundColor: 'rgba(12,10,9,0.68)', color: '#a1a1aa', fontSize: '13px' }}>
                                                 {details?.nbtError || 'Player inventory appears after the player joins and world data saves.'}
                                             </div>
-                                        ) : nbt.inventory.length === 0 ? (
+                                        ) : nbtInventory.length === 0 ? (
                                             <div style={{ padding: '16px', borderRadius: '10px', backgroundColor: 'rgba(12,10,9,0.68)', color: '#a1a1aa', fontSize: '13px' }}>
                                                 Inventory is currently empty.
                                             </div>
                                         ) : (
                                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: '8px' }}>
-                                                {nbt.inventory.map((it, idx) => (
+                                                {nbtInventory.map((it, idx) => (
                                                     <div
                                                         key={`${it.slot}-${it.id}-${idx}`}
                                                         style={{
@@ -905,6 +912,34 @@ export default function PlayerManagerTab({
                                                         )}
                                                     </div>
                                                 ))}
+                                            </div>
+                                        )}
+
+                                        {nbt && nbtEnderChest.length > 0 && (
+                                            <div style={{ marginTop: '12px' }}>
+                                                <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#d4d4d8', marginBottom: '7px' }}>
+                                                    Ender Chest ({nbtEnderChest.length})
+                                                </div>
+                                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: '8px' }}>
+                                                    {nbtEnderChest.map((it, idx) => (
+                                                        <div
+                                                            key={`ec-${it.slot}-${it.id}-${idx}`}
+                                                            style={{
+                                                                padding: '8px 11px',
+                                                                borderRadius: '9px',
+                                                                backgroundColor: 'rgba(12,10,9,0.72)',
+                                                                border: '1px solid rgba(168,85,247,0.22)',
+                                                            }}
+                                                        >
+                                                            <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                                {it.name || formatItemLabel(it.id)}
+                                                            </div>
+                                                            <div style={{ fontSize: '11px', color: '#a1a1aa' }}>
+                                                                Slot {it.slot} &middot; x{it.count}
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
                                             </div>
                                         )}
                                     </div>

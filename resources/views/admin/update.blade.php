@@ -1,14 +1,14 @@
 @extends('layouts.admin')
 
 @section('title')
-    Panel-Update
+    Panel Update
 @endsection
 
 @section('content-header')
-    <h1 style="font-size:26px;font-weight:700;">Panel-Update</h1>
+    <h1 style="font-size:26px;font-weight:700;">Panel Update</h1>
     <ol class="breadcrumb" style="font-size:13px;">
         <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li class="active">Panel-Update</li>
+        <li class="active">Panel Update</li>
     </ol>
 @endsection
 
@@ -117,14 +117,14 @@
             <span id="hp-up-checked-at" style="font-size:12.5px;color:#a1a1aa;"></span>
         </div>
         <div id="hp-up-summary" style="font-size:15px;font-weight:600;color:#fff;line-height:1.45;">
-            Click PANEL-UPDATE to check your installed version against GitHub.
+            Click Panel Update to check your installed version against GitHub.
         </div>
     </div>
 
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <button type="button" id="hp-up-btn" class="hp-up-btn">
             <i class="fa fa-refresh" id="hp-up-spin"></i>
-            <span>PANEL-UPDATE</span>
+            <span>Panel Update</span>
         </button>
         <a href="{{ $repoUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-default" style="padding:10px 16px;border-radius:10px;font-weight:600;">
             <i class="fa fa-github"></i> Open GitHub
@@ -188,7 +188,7 @@
         <span id="hp-up-commit-count" style="font-size:12.5px;color:#a1a1aa;"></span>
     </div>
     <div id="hp-up-commits" style="display:grid;gap:8px;">
-        <div style="color:#a1a1aa;font-size:13.5px;">Click <strong>PANEL-UPDATE</strong> to load recent updates from GitHub.</div>
+        <div style="color:#a1a1aa;font-size:13.5px;">Click <strong>Panel Update</strong> to load recent updates from GitHub.</div>
     </div>
 </div>
 
@@ -221,7 +221,7 @@
         var map = {
             'ff29a14': 'Added Auto Action expiry dates on server create + fixed live addons',
             '3bd245a': 'Faster panel loading & smoother 3D card hover animations',
-            '0f2f5f6': 'Updated GitHub links to ThunderCloud-Panel + added PANEL-UPDATE button',
+            '0f2f5f6': 'Updated GitHub links to ThunderCloud-Panel + added Panel Update button',
             'b9fb0b8': 'Fixed theme color inputs, addon drawer cancel & email toggle bugs',
             '286036b': 'Cleaned up theme stylesheet & helper comments',
             '90f0d9d': 'Added Configure drawer for addons',

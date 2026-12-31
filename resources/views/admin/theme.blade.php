@@ -465,7 +465,7 @@
 
                 <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:14px;">
                     <a href="{{ route('admin.addons') }}" class="btn btn-default" style="border-radius:9px;font-size:13px;"><i class="fa fa-cube"></i> Addon Manager</a>
-                    <a href="{{ route('admin.update', ['check' => 1]) }}" class="btn btn-default" style="border-radius:9px;font-size:13px;"><i class="fa fa-cloud-download"></i> PANEL-UPDATE</a>
+                    <a href="{{ route('admin.update', ['check' => 1]) }}" class="btn btn-default" style="border-radius:9px;font-size:13px;"><i class="fa fa-cloud-download"></i> Panel Update</a>
                     <a href="{{ route('index') }}" class="btn btn-default" style="border-radius:9px;font-size:13px;"><i class="fa fa-external-link"></i> Open Client Panel</a>
                 </div>
             </div>

@@ -9,7 +9,6 @@ import {
     SearchOutlineIcon,
     SettingsOutlineIcon,
     TrashOutlineIcon,
-    UsersOutlineIcon,
 } from '@/components/elements/HyperIcons';
 import PlayerManagerTab from '@/components/server/mcutils/PlayerManagerTab';
 import { ServerContext } from '@/state/server';

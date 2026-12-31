@@ -23,7 +23,7 @@ class HyperUpdateController extends Controller
     }
 
     /**
-     * Render the PANEL-UPDATE status and GitHub updater check page.
+     * Render the Panel Update status and GitHub updater check page.
      */
     public function index(Request $request): View
     {

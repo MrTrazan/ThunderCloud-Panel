@@ -35,9 +35,9 @@
     "src": "/assets/568.5a7de6f5.js",
     "integrity": "sha384-V6CnfDDHtqt/0t4GdyWml3KqxuD2uXG0N3tYfdHsi4cpszbiY6N3P7yOjFU8PqVJ"
   },
-  "633.1b3b7789.js": {
-    "src": "/assets/633.1b3b7789.js",
-    "integrity": "sha384-BB61u/0bm1OuYOmfJA7VBhTiodyu7fsaLUFJ3BRz5rD1pPrWZvzMpt3NZ0zqmx54"
+  "633.ad8816c2.js": {
+    "src": "/assets/633.ad8816c2.js",
+    "integrity": "sha384-QkNoz4SAAjopBd5U/T/mNchj7hBzsoPShMwSqbqSKi7cHzhfN/Cdflbqsf6pTf4J"
   },
   "710.fb76f2ee.js": {
     "src": "/assets/710.fb76f2ee.js",
@@ -60,16 +60,16 @@
     "integrity": "sha384-/fCQNOdvNvNf3BlbuikVJwPkKTDrpz6pIofT/n9A5Wd56VcAGJlLX2ye2dReDdzn"
   },
   "dashboard.js": {
-    "src": "/assets/dashboard.d85f9560.js",
-    "integrity": "sha384-XHFJq2axc3TF3Fi3ZhMo/mJVdDnIWZ7TOGdRh5tkVL3X+iLdu2M8MWz9VfXlMGqE"
+    "src": "/assets/dashboard.9829b810.js",
+    "integrity": "sha384-M8gosBSbhdm+gzqsxGQ9qqIuswDKCWh1N14NEziizKeF+1aHWVcuahgQVHKRYua/"
   },
   "ibm-plex-sans-latin-wght-normal.woff2": {
     "src": "/assets/b33a81b76947ac354369.woff2",
     "integrity": ""
   },
   "main.js": {
-    "src": "/assets/bundle.964a1f1b.js",
-    "integrity": "sha384-S50jvr3Kwft7nVSt1Gfk22N42d/Q24cu1kFnNS2oMfr4TXIDKXzf00fPwfuZVOH0"
+    "src": "/assets/bundle.b481b6e0.js",
+    "integrity": "sha384-qYDqXa3vshcrVjrvCsaUwYJyWvPrFtfq1YteEFYVPuKWctTsyJRw9+GzPzmAfjZ3"
   },
   "main.woff2": {
     "src": "/assets/b33a81b76947ac354369.woff2",

@@ -33,7 +33,7 @@
                 @endif
                 <div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                     <a href="{{ route('admin.update', ['check' => 1]) }}" class="btn btn-primary" style="font-weight:700;">
-                        <i class="fa fa-cloud-download"></i> PANEL-UPDATE (Check GitHub)
+                        <i class="fa fa-cloud-download"></i> Panel Update (Check GitHub)
                     </a>
                 </div>
             </div>
