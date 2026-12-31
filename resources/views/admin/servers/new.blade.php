@@ -18,11 +18,8 @@
     <div class="row">
         <div class="col-xs-12">
             <div class="box">
-                <div class="box-header with-border" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                <div class="box-header with-border">
                     <h3 class="box-title">Core Details</h3>
-                    <button type="button" id="pDiscordBotPreset" class="btn btn-xs btn-info" title="Apply Discord bot CPU/RAM/Disk defaults, auto-allocate port, and select your Discord Bot nest/egg">
-                        <i class="fa fa-comments"></i> Discord Bot Preset
-                    </button>
                 </div>
 
                 <div class="box-body row">
@@ -481,48 +478,27 @@
             $('#pAutoAction, #pAutoActionDue').on('change input', syncAutoActionUi);
             syncAutoActionUi();
 
-            $('#pDiscordBotPreset').on('click', function () {
-                if (!$('#pMemory').val() || $('#pMemory').val() === '0') $('#pMemory').val('512');
-                if (!$('#pDisk').val() || $('#pDisk').val() === '0') $('#pDisk').val('2048');
-                if (!$('#pCPU').val() || $('#pCPU').val() === '0') $('#pCPU').val('100');
-                $('#pSwap').val('0');
-                $('#pIO').val('500');
-                $('#pAutoAllocatePort').prop('checked', true);
-
+            function syncBotAutoAllocate() {
                 var nests = (window.Pterodactyl && window.Pterodactyl.nests) ? window.Pterodactyl.nests : {};
-                var matchedNestId = null;
-                var matchedEggId = null;
-                var botKeywords = ['discord', 'bot', 'python', 'node.js', 'nodejs'];
-
-                Object.keys(nests).some(function (nid) {
-                    var nest = nests[nid];
-                    if (!nest) return false;
-                    var nestText = ((nest.name || '') + ' ' + (nest.description || '')).toLowerCase();
-                    var nestHit = botKeywords.some(function (kw) { return nestText.indexOf(kw) !== -1; });
-                    var eggs = nest.eggs || {};
-                    return Object.keys(eggs).some(function (eid) {
-                        var egg = eggs[eid];
-                        if (!egg) return false;
-                        var eggText = ((egg.name || '') + ' ' + (egg.description || '')).toLowerCase();
-                        var eggHit = botKeywords.some(function (kw) { return eggText.indexOf(kw) !== -1; });
-                        if (nestHit || eggHit) {
-                            matchedNestId = nid;
-                            matchedEggId = eid;
-                            return true;
-                        }
-                        return false;
-                    });
-                });
-
-                if (matchedNestId) {
-                    $('#pNestId').val(matchedNestId).trigger('change');
-                    if (matchedEggId) {
-                        setTimeout(function () {
-                            $('#pEggId').val(matchedEggId).trigger('change');
-                        }, 80);
-                    }
+                var nid = $('#pNestId').val();
+                var eid = $('#pEggId').val();
+                var nest = nid ? nests[nid] : null;
+                var egg = (nest && nest.eggs && eid) ? nest.eggs[eid] : null;
+                var text = (
+                    (nest ? ((nest.name || '') + ' ' + (nest.description || '')) : '') + ' ' +
+                    (egg ? ((egg.name || '') + ' ' + (egg.description || '') + ' ' + (egg.startup || '')) : '')
+                ).toLowerCase();
+                var isBot = /(discord|\bbot\b|python|node\.?js|nodejs)/.test(text);
+                var hasFreePort = $('#pAllocation option').length > 0;
+                if (isBot && !hasFreePort) {
+                    $('#pAutoAllocatePort').prop('checked', true);
                 }
+            }
+
+            $('#pNodeId, #pNestId, #pEggId').on('change', function () {
+                setTimeout(syncBotAutoAllocate, 140);
             });
+            setTimeout(syncBotAutoAllocate, 250);
         });
     </script>
 @endsection

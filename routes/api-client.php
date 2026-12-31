@@ -19,8 +19,6 @@ use Pterodactyl\Http\Middleware\Api\Client\Server\AuthenticateServerAccess;
 */
 Route::get('/', [Client\ClientController::class, 'index'])->name('api:client.index');
 Route::get('/permissions', [Client\ClientController::class, 'permissions']);
-Route::get('/discord-bots', [Client\DiscordBotController::class, 'index'])->name('api:client.discord-bots.index');
-Route::post('/discord-bots', [Client\DiscordBotController::class, 'store'])->name('api:client.discord-bots.store');
 
 Route::prefix('/account')->middleware(AccountSubject::class)->group(function () {
     Route::prefix('/')->withoutMiddleware(RequireTwoFactorAuthentication::class)->group(function () {

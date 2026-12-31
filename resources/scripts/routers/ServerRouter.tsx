@@ -40,6 +40,7 @@ import ErrorBoundary from '@/components/elements/ErrorBoundary';
 import ConflictStateRenderer from '@/components/server/ConflictStateRenderer';
 import PermissionRoute from '@/components/elements/PermissionRoute';
 import routes from '@/routers/routes';
+import { isDiscordBotServer } from '@/lib/serverArtwork';
 import { useHyperPrefs } from '@/lib/thundercloud';
 import HyperBrand from '@/components/elements/HyperBrand';
 
@@ -118,6 +119,8 @@ export default () => {
 
     const id = ServerContext.useStoreState((state) => state.server.data?.id);
     const uuid = ServerContext.useStoreState((state) => state.server.data?.uuid);
+    const serverData = ServerContext.useStoreState((state) => state.server.data);
+    const isDiscordBot = Boolean(serverData && isDiscordBotServer(serverData));
     const inConflictState = ServerContext.useStoreState((state) => state.server.inConflictState);
     const serverId = ServerContext.useStoreState((state) => state.server.data?.internalId);
     const getServer = ServerContext.useStoreActions((actions) => actions.server.getServer);
@@ -290,8 +293,9 @@ export default () => {
                                 return (
                                     <React.Fragment key={group.id}>
                                         {groupBlock}
-                                        {/* 2nd slot: Collapsible MC UTILS dropdown group */}
-                                        {prefs.addons.mcUtilsEnabled &&
+                                        {/* 2nd slot: Collapsible MC UTILS dropdown group (hidden on Discord bot servers) */}
+                                        {!isDiscordBot &&
+                                            prefs.addons.mcUtilsEnabled &&
                                             MC_UTIL_ITEMS.some((it) => prefs.addons[it.addonKey]) && (
                                                 <Can action={'file.*'} matchAny>
                                                     <>

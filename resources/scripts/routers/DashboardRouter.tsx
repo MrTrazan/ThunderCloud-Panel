@@ -3,7 +3,6 @@ import { Link, NavLink, Route, Switch } from 'react-router-dom';
 import {
     ActivityIcon,
     BookOpenIcon,
-    BotOutlineIcon,
     ChevronDownIcon,
     ChevronRightIcon,
     KeyOutlineIcon,
@@ -24,7 +23,6 @@ import { ApplicationStore } from '@/state';
 import NavigationBar from '@/components/NavigationBar';
 import SidebarUserMenu from '@/components/SidebarUserMenu';
 import DashboardContainer from '@/components/dashboard/DashboardContainer';
-import DiscordBotCreatorContainer from '@/components/dashboard/DiscordBotCreatorContainer';
 import { NotFound } from '@/components/elements/ScreenBlock';
 import TransitionRouter from '@/TransitionRouter';
 import Spinner from '@/components/elements/Spinner';
@@ -61,13 +59,6 @@ export default () => {
     }, [location.pathname]);
 
     const collapsed = prefs.sidebarCollapsed && !mobileOpen;
-    const cfgAllowClient = prefs.addons.configs?.['discord-bot-creator']?.allowClientBotCreation;
-    const allowClientBotCreation =
-        cfgAllowClient !== false && cfgAllowClient !== 'false' && cfgAllowClient !== 0;
-    const showBotCreatorNav =
-        prefs.addons.discordBotCreator !== false &&
-        prefs.addons.catalog?.['discord-bot-creator'] !== false &&
-        (rootAdmin || allowClientBotCreation);
 
     const handleToggleSidebar = () => {
         if (window.innerWidth < 1024) {
@@ -83,9 +74,6 @@ export default () => {
                 <Switch location={location}>
                     <Route path={'/'} exact>
                         <DashboardContainer />
-                    </Route>
-                    <Route path={'/bots/create'} exact>
-                        <DiscordBotCreatorContainer />
                     </Route>
                     {routes.account
                         .filter((r) => rootAdmin || !ADMIN_ONLY_PATHS.includes(r.path))
@@ -130,19 +118,6 @@ export default () => {
                         <ServerStackIcon size={15} />
                         {!collapsed && <span>My Servers</span>}
                     </NavLink>
-
-                    {showBotCreatorNav && (
-                        <NavLink
-                            to={'/bots/create'}
-                            exact
-                            className={'hp-nav-item'}
-                            title={'Create Discord Bot'}
-                            onClick={() => setMobileOpen(false)}
-                        >
-                            <BotOutlineIcon size={15} />
-                            {!collapsed && <span>Create Discord Bot</span>}
-                        </NavLink>
-                    )}
 
                     {[
                         { label: 'Order Servers', url: prefs.orderServersUrl, Icon: ShoppingCartOutlineIcon },

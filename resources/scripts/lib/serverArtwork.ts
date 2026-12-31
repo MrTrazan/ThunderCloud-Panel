@@ -39,7 +39,9 @@ const BOT_PATTERNS = [
     /discord/i,
     /\bbot\b/i,
     /\bpython\b/i,
+    /python\d+(?:\.\d+)?/i,
     /node\.?js/i,
+    /nodejs_\d+/i,
     /yolks:python/i,
     /yolks:nodejs/i,
     /yolks:bot/i,
@@ -49,10 +51,17 @@ const BOT_PATTERNS = [
     /disnake/i,
     /nextcord/i,
     /requirements\.txt/i,
+    /package\.json/i,
+    /pip3?\s+install/i,
+    /npm\s+(?:ci|install|start|run)/i,
+    /yarn\s+(?:install|start)/i,
+    /\b(?:python3?|node)\s+/i,
     /\bMAIN_FILE\b/,
     /\bGIT_ADDRESS\b/,
     /\bJS_FILE\b/,
     /\bPY_FILE\b/,
+    /\bBOT_JS_FILE\b/,
+    /\bBOT_PY_FILE\b/,
 ];
 
 function buildServerHaystack(server: Server): string {
@@ -96,8 +105,8 @@ export function getServerBadgeLabel(server: Server): string {
     if (/discord\.?js/i.test(text)) return 'DISCORD.JS';
     if (/discord\.?py|pycord|disnake|nextcord/i.test(text)) return 'DISCORD.PY';
     if (text.includes('discord')) return 'DISCORD BOT';
-    if (text.includes('python') || /yolks:python|py_file/i.test(text)) return 'PYTHON BOT';
-    if (/node\.?js|yolks:nodejs|js_file|package\.json/i.test(text)) return 'NODE.JS BOT';
+    if (text.includes('python') || /yolks:python|py_file|bot_py_file|pip3?\s+install/i.test(text)) return 'PYTHON BOT';
+    if (/node\.?js|yolks:nodejs|js_file|bot_js_file|package\.json|npm\s+(?:ci|install|start|run)/i.test(text)) return 'NODE.JS BOT';
     if (isDiscordBotServer(server)) return 'DISCORD BOT';
     return (server.node || 'SERVER').toUpperCase();
 }

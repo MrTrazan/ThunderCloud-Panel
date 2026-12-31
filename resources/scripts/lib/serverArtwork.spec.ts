@@ -46,6 +46,12 @@ describe('serverArtwork Discord Bot & Minecraft detection', () => {
             invocation: 'node index.js',
             dockerImage: 'ghcr.io/pterodactyl/yolks:nodejs_20',
         });
+        const unnamedGenericNodeEgg = makeServer({
+            name: 'Worker #1',
+            description: '',
+            invocation: 'if [[ -d .git ]]; then git pull; fi; npm install --production; node /home/container/index.js',
+            dockerImage: 'ghcr.io/parkervcp/yolks:nodejs_18',
+        });
 
         expect(isMinecraftServer(pyBot)).toBe(false);
         expect(isDiscordBotServer(pyBot)).toBe(true);
@@ -56,6 +62,11 @@ describe('serverArtwork Discord Bot & Minecraft detection', () => {
         expect(isDiscordBotServer(nodeBot)).toBe(true);
         expect(getServerBadgeLabel(nodeBot)).toBe('NODE.JS BOT');
         expect(getServerBannerUrl(nodeBot)).toBe(BOT_BANNER_URL);
+
+        expect(isMinecraftServer(unnamedGenericNodeEgg)).toBe(false);
+        expect(isDiscordBotServer(unnamedGenericNodeEgg)).toBe(true);
+        expect(getServerBadgeLabel(unnamedGenericNodeEgg)).toBe('NODE.JS BOT');
+        expect(getServerBannerUrl(unnamedGenericNodeEgg)).toBe(BOT_BANNER_URL);
     });
 
     it('keeps Minecraft Paper server classified as Minecraft even if named with Discord', () => {

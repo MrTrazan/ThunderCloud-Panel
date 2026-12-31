@@ -130,7 +130,6 @@ export interface HyperAddonPrefs {
     serverSearch: boolean;
     adminThemeAddon: boolean;
     resourceMonitor: boolean;
-    discordBotCreator: boolean;
     catalog: Record<string, boolean>;
     configs: Record<string, Record<string, string | number | boolean>>;
 }
@@ -161,7 +160,6 @@ export const DEFAULT_HYPER_ADDONS: HyperAddonPrefs = {
     serverSearch: true,
     adminThemeAddon: true,
     resourceMonitor: true,
-    discordBotCreator: true,
     catalog: {},
     configs: {},
 };
@@ -503,10 +501,6 @@ export function getHyperPrefs(): HyperPrefs {
             typeof rawAddons.resourceMonitor === 'boolean'
                 ? rawAddons.resourceMonitor
                 : DEFAULT_HYPER_ADDONS.resourceMonitor,
-        discordBotCreator:
-            typeof rawAddons.discordBotCreator === 'boolean'
-                ? rawAddons.discordBotCreator
-                : DEFAULT_HYPER_ADDONS.discordBotCreator,
         catalog:
             rawAddons.catalog && typeof rawAddons.catalog === 'object'
                 ? (rawAddons.catalog as Record<string, boolean>)

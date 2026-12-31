@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-    BotOutlineIcon,
     ChevronDownIcon,
     LayoutGridIcon,
     ServerStackIcon,
@@ -24,7 +23,7 @@ import { usePersistedState } from '@/plugins/usePersistedState';
 import useSWR from 'swr';
 import { PaginatedResult } from '@/api/http';
 import Pagination from '@/components/elements/Pagination';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { DashboardViewMode, useHyperPrefs } from '@/lib/thundercloud';
 
 type StatusFilter = 'all' | 'online' | 'offline';
@@ -150,42 +149,9 @@ export default () => {
         { id: 'list', Icon: ViewListIcon, title: 'Horizontal List View' },
     ];
 
-    const cfgAllowClient = prefs.addons.configs?.['discord-bot-creator']?.allowClientBotCreation;
-    const allowClientBotCreation =
-        cfgAllowClient !== false && cfgAllowClient !== 'false' && cfgAllowClient !== 0;
-    const canShowBotButton =
-        prefs.addons.discordBotCreator !== false &&
-        prefs.addons.catalog?.['discord-bot-creator'] !== false &&
-        (rootAdmin || allowClientBotCreation);
-
     return (
         <PageContentBlock title={'Dashboard'} showFlashKey={'dashboard'}>
-            <PageHeader
-                icon={<ServerStackIcon size={17} />}
-                title={'Dashboard'}
-                subtitle={'Manage your game servers'}
-                right={
-                    canShowBotButton ? (
-                        <Link
-                            to={'/bots/create'}
-                            className={'hp-btn-primary'}
-                            style={{
-                                padding: '9px 14px',
-                                borderRadius: '10px',
-                                fontSize: '12.5px',
-                                fontWeight: 700,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '7px',
-                                textDecoration: 'none',
-                            }}
-                        >
-                            <BotOutlineIcon size={15} />
-                            <span>Create Discord Bot</span>
-                        </Link>
-                    ) : undefined
-                }
-            />
+            <PageHeader icon={<ServerStackIcon size={17} />} title={'Dashboard'} subtitle={'Manage your game servers'} />
 
             {/* Live Admin-Configured Dashboard Notice Banner */}
             {prefs.addons.dashboardNotices && prefs.noticeEnabled && (prefs.noticeTitle || prefs.noticeBody) && (
