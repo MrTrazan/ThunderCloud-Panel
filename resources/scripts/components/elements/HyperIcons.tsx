@@ -597,3 +597,21 @@ export const MoonOutlineIcon = ({ size = 15, strokeWidth = 1.65, className, styl
         <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
     </svg>
 );
+
+export const BotOutlineIcon = ({ size = 16, strokeWidth = 1.65, className, style }: IconProps) => (
+    <svg {...base(size, strokeWidth, className, style)}>
+        <path d="M12 8V4H8" />
+        <rect width="16" height="12" x="4" y="8" rx="2" />
+        <path d="M2 14h2" />
+        <path d="M20 14h2" />
+        <path d="M15 13v2" />
+        <path d="M9 13v2" />
+    </svg>
+);
+
+export const PlusOutlineIcon = ({ size = 15, strokeWidth = 1.75, className, style }: IconProps) => (
+    <svg {...base(size, strokeWidth, className, style)}>
+        <path d="M12 5v14" />
+        <path d="M5 12h14" />
+    </svg>
+);

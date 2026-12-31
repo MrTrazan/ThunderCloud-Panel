@@ -96,6 +96,7 @@ class HyperThemeDefaults
                 'serverSearch' => true,
                 'adminThemeAddon' => true,
                 'resourceMonitor' => true,
+                'discordBotCreator' => true,
                 'catalog' => HyperAddonCatalog::defaultCatalogStates(),
                 'configs' => [],
             ],
@@ -296,6 +297,7 @@ class HyperThemeDefaults
                 'serverSearch',
                 'adminThemeAddon',
                 'resourceMonitor',
+                'discordBotCreator',
             ] as $addonBool) {
                 if (array_key_exists($addonBool, $input['addons'])) {
                     $out['addons'][$addonBool] = (bool) $input['addons'][$addonBool];

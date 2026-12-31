@@ -19,6 +19,7 @@ class ServerFormRequest extends AdminFormRequest
         $rules['auto_action'] = 'sometimes|nullable|in:none,suspend,delete';
         $rules['auto_action_due_at'] = 'sometimes|nullable|date';
         $rules['auto_action_due_iso'] = 'sometimes|nullable|date';
+        $rules['auto_allocate_port'] = 'sometimes|boolean';
 
         return $rules;
     }
@@ -42,7 +43,7 @@ class ServerFormRequest extends AdminFormRequest
                     $query->whereNull('server_id');
                 }),
             ], function ($input) {
-                return !$input->auto_deploy;
+                return !$input->auto_deploy && !filter_var($input->auto_allocate_port, FILTER_VALIDATE_BOOLEAN);
             });
 
             $validator->sometimes('allocation_additional.*', [

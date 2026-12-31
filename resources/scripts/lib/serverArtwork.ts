@@ -3,6 +3,7 @@ import { getHyperPrefs } from '@/lib/thundercloud';
 
 export const MC_BANNER_URL = '/themes/thundercloud/images/mc-banner.jpg';
 export const MC_ICON_URL = '/themes/thundercloud/images/mc-icon.jpg';
+export const BOT_BANNER_URL = '/themes/thundercloud/images/bot-banner.jpg';
 
 const MC_PATTERNS = [
     /minecraft/i,
@@ -34,8 +35,28 @@ const MC_PATTERNS = [
     /yolks:java/i,
 ];
 
-export function isMinecraftServer(server: Server): boolean {
-    const haystack = [
+const BOT_PATTERNS = [
+    /discord/i,
+    /\bbot\b/i,
+    /\bpython\b/i,
+    /node\.?js/i,
+    /yolks:python/i,
+    /yolks:nodejs/i,
+    /yolks:bot/i,
+    /discord\.js/i,
+    /discord\.py/i,
+    /pycord/i,
+    /disnake/i,
+    /nextcord/i,
+    /requirements\.txt/i,
+    /\bMAIN_FILE\b/,
+    /\bGIT_ADDRESS\b/,
+    /\bJS_FILE\b/,
+    /\bPY_FILE\b/,
+];
+
+function buildServerHaystack(server: Server): string {
+    return [
         server.name || '',
         server.description || '',
         server.invocation || '',
@@ -43,8 +64,17 @@ export function isMinecraftServer(server: Server): boolean {
         (server.eggFeatures || []).join(' '),
         (server.variables || []).map((v) => `${v.name} ${v.envVariable} ${v.serverValue}`).join(' '),
     ].join(' ');
+}
 
+export function isMinecraftServer(server: Server): boolean {
+    const haystack = buildServerHaystack(server);
     return MC_PATTERNS.some((re) => re.test(haystack));
+}
+
+export function isDiscordBotServer(server: Server): boolean {
+    if (isMinecraftServer(server)) return false;
+    const haystack = buildServerHaystack(server);
+    return BOT_PATTERNS.some((re) => re.test(haystack));
 }
 
 export function getServerBadgeLabel(server: Server): string {
@@ -63,6 +93,12 @@ export function getServerBadgeLabel(server: Server): string {
     if (text.includes('quilt')) return 'QUILT';
     if (text.includes('bedrock') || text.includes('pocketmine') || text.includes('nukkit')) return 'BEDROCK';
     if (isMinecraftServer(server)) return 'MINECRAFT';
+    if (/discord\.?js/i.test(text)) return 'DISCORD.JS';
+    if (/discord\.?py|pycord|disnake|nextcord/i.test(text)) return 'DISCORD.PY';
+    if (text.includes('discord')) return 'DISCORD BOT';
+    if (text.includes('python') || /yolks:python|py_file/i.test(text)) return 'PYTHON BOT';
+    if (/node\.?js|yolks:nodejs|js_file|package\.json/i.test(text)) return 'NODE.JS BOT';
+    if (isDiscordBotServer(server)) return 'DISCORD BOT';
     return (server.node || 'SERVER').toUpperCase();
 }
 
@@ -71,6 +107,7 @@ export function getServerBannerUrl(server: Server): string | null {
     const custom = prefs.serverBanners?.[server.uuid] || prefs.serverBanners?.[server.id];
     if (custom && custom.trim()) return custom.trim();
     if (isMinecraftServer(server)) return MC_BANNER_URL;
+    if (isDiscordBotServer(server)) return BOT_BANNER_URL;
     return null;
 }
 
@@ -79,5 +116,6 @@ export function getServerIconUrl(server: Server): string | null {
     const custom = prefs.serverBanners?.[server.uuid] || prefs.serverBanners?.[server.id];
     if (custom && custom.trim()) return custom.trim();
     if (isMinecraftServer(server)) return MC_ICON_URL;
+    if (isDiscordBotServer(server)) return BOT_BANNER_URL;
     return null;
 }

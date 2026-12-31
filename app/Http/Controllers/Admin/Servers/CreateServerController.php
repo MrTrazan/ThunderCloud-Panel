@@ -10,6 +10,7 @@ use Pterodactyl\Models\ServerAutoAction;
 use Illuminate\Http\RedirectResponse;
 use Pterodactyl\Facades\Activity;
 use Prologue\Alerts\AlertsMessageBag;
+use Pterodactyl\Support\AutoAllocationHelper;
 use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Repositories\Eloquent\NestRepository;
 use Pterodactyl\Repositories\Eloquent\NodeRepository;
@@ -75,10 +76,22 @@ class CreateServerController extends Controller
         $autoActionIso = $request->input('auto_action_due_iso');
         $autoActionLocal = $request->input('auto_action_due_at');
 
-        $data = $request->except(['_token', 'auto_action', 'auto_action_due_at', 'auto_action_due_iso']);
+        $data = $request->except(['_token', 'auto_action', 'auto_action_due_at', 'auto_action_due_iso', 'auto_allocate_port']);
         if (!empty($data['custom_image'])) {
             $data['image'] = $data['custom_image'];
             unset($data['custom_image']);
+        }
+
+        if (
+            $request->boolean('auto_allocate_port')
+            && empty($data['allocation_id'])
+            && !empty($data['node_id'])
+            && !$request->boolean('auto_deploy')
+        ) {
+            $data['allocation_id'] = AutoAllocationHelper::resolveOrCreate(
+                (int) $data['node_id'],
+                'Auto-allocated for ' . ($data['name'] ?? 'server')
+            )->id;
         }
 
         $server = $this->creationService->handle($data);

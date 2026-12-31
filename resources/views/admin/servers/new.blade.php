@@ -18,8 +18,11 @@
     <div class="row">
         <div class="col-xs-12">
             <div class="box">
-                <div class="box-header with-border">
+                <div class="box-header with-border" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
                     <h3 class="box-title">Core Details</h3>
+                    <button type="button" id="pDiscordBotPreset" class="btn btn-xs btn-info" title="Apply Discord bot CPU/RAM/Disk defaults, auto-allocate port, and select your Discord Bot nest/egg">
+                        <i class="fa fa-comments"></i> Discord Bot Preset
+                    </button>
                 </div>
 
                 <div class="box-body row">
@@ -123,7 +126,11 @@
                     <div class="form-group col-sm-4">
                         <label for="pAllocation">Default Allocation</label>
                         <select id="pAllocation" name="allocation_id" class="form-control"></select>
-                        <p class="small text-muted no-margin">The main allocation that will be assigned to this server.</p>
+                        <div class="checkbox checkbox-primary" style="margin-top:8px;margin-bottom:4px;">
+                            <input type="checkbox" id="pAutoAllocatePort" name="auto_allocate_port" value="1" @if(old('auto_allocate_port')) checked @endif />
+                            <label for="pAutoAllocatePort">Auto-allocate port if none available (Bots)</label>
+                        </div>
+                        <p class="small text-muted no-margin">The main allocation assigned to this server, or auto-assign an unused ephemeral port for headless Discord bots.</p>
                     </div>
 
                     <div class="form-group col-sm-4">
@@ -473,6 +480,49 @@
             });
             $('#pAutoAction, #pAutoActionDue').on('change input', syncAutoActionUi);
             syncAutoActionUi();
+
+            $('#pDiscordBotPreset').on('click', function () {
+                if (!$('#pMemory').val() || $('#pMemory').val() === '0') $('#pMemory').val('512');
+                if (!$('#pDisk').val() || $('#pDisk').val() === '0') $('#pDisk').val('2048');
+                if (!$('#pCPU').val() || $('#pCPU').val() === '0') $('#pCPU').val('100');
+                $('#pSwap').val('0');
+                $('#pIO').val('500');
+                $('#pAutoAllocatePort').prop('checked', true);
+
+                var nests = (window.Pterodactyl && window.Pterodactyl.nests) ? window.Pterodactyl.nests : {};
+                var matchedNestId = null;
+                var matchedEggId = null;
+                var botKeywords = ['discord', 'bot', 'python', 'node.js', 'nodejs'];
+
+                Object.keys(nests).some(function (nid) {
+                    var nest = nests[nid];
+                    if (!nest) return false;
+                    var nestText = ((nest.name || '') + ' ' + (nest.description || '')).toLowerCase();
+                    var nestHit = botKeywords.some(function (kw) { return nestText.indexOf(kw) !== -1; });
+                    var eggs = nest.eggs || {};
+                    return Object.keys(eggs).some(function (eid) {
+                        var egg = eggs[eid];
+                        if (!egg) return false;
+                        var eggText = ((egg.name || '') + ' ' + (egg.description || '')).toLowerCase();
+                        var eggHit = botKeywords.some(function (kw) { return eggText.indexOf(kw) !== -1; });
+                        if (nestHit || eggHit) {
+                            matchedNestId = nid;
+                            matchedEggId = eid;
+                            return true;
+                        }
+                        return false;
+                    });
+                });
+
+                if (matchedNestId) {
+                    $('#pNestId').val(matchedNestId).trigger('change');
+                    if (matchedEggId) {
+                        setTimeout(function () {
+                            $('#pEggId').val(matchedEggId).trigger('change');
+                        }, 80);
+                    }
+                }
+            });
         });
     </script>
 @endsection
