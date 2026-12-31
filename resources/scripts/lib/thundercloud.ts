@@ -169,30 +169,14 @@ export interface HyperPrefs {
     logoMode: LogoMode;
     logoUrl: string;
     logoLightUrl: string;
-    faviconUrl: string;
     copyrightText: string;
+    loginTitle: string;
+    loginSubtitle: string;
+    seoDescription: string;
+    cardRadius: 'sharp' | 'balanced' | 'soft';
     fontFamily: string;
     enforceTheme: boolean;
-    borderRadius: number;
-    surfaceOpacity: number;
-    consoleFontSize: number;
-    navbarLayout: 'sidebar' | 'topbar';
-    defaultSidebarCollapsed: boolean;
-    customCss: string;
-    loginBgUrl: string;
-    authAlign: 'left' | 'center' | 'right';
-    authTitle: string;
-    authSubtitle: string;
-    authShowDiscord: boolean;
-    authShowBilling: boolean;
-    mailAccentColor: string;
-    mailFooterText: string;
-    seoTitle: string;
-    seoDescription: string;
-    seoOgImage: string;
-    defaultPrivacyBlur: number;
     noticeEnabled: boolean;
-    noticeDismissible: boolean;
     noticeTitle: string;
     noticeBody: string;
     noticeType: NoticeType;
@@ -241,30 +225,14 @@ export const DEFAULT_HYPER_PREFS: HyperPrefs = {
     logoMode: 'text',
     logoUrl: '',
     logoLightUrl: '',
-    faviconUrl: '',
     copyrightText: '',
+    loginTitle: 'Login',
+    loginSubtitle: 'Sign in to your account',
+    seoDescription: 'Manage your game servers seamlessly with ThunderCloud Panel.',
+    cardRadius: 'balanced',
     fontFamily: 'Poppins',
     enforceTheme: false,
-    borderRadius: 12,
-    surfaceOpacity: 92,
-    consoleFontSize: 14,
-    navbarLayout: 'sidebar',
-    defaultSidebarCollapsed: false,
-    customCss: '',
-    loginBgUrl: '',
-    authAlign: 'center',
-    authTitle: 'Login',
-    authSubtitle: 'Sign in to your account',
-    authShowDiscord: true,
-    authShowBilling: true,
-    mailAccentColor: '#f43f5e',
-    mailFooterText: '',
-    seoTitle: '',
-    seoDescription: '',
-    seoOgImage: '',
-    defaultPrivacyBlur: 6,
     noticeEnabled: false,
-    noticeDismissible: false,
     noticeTitle: '',
     noticeBody: '',
     noticeType: 'info',
@@ -536,6 +504,8 @@ export function getHyperPrefs(): HyperPrefs {
     const bgBlur = Number(raw.customBgBlur);
     const fontCandidate = typeof raw.fontFamily === 'string' ? raw.fontFamily : 'Poppins';
     const fontFamily = (HYPER_FONTS as readonly string[]).includes(fontCandidate) ? fontCandidate : 'Poppins';
+    const cardRadius =
+        raw.cardRadius === 'sharp' || raw.cardRadius === 'soft' ? raw.cardRadius : DEFAULT_HYPER_PREFS.cardRadius;
     const rawNoticeType = raw.noticeType;
     const noticeType: NoticeType =
         rawNoticeType === 'success' || rawNoticeType === 'warning' || rawNoticeType === 'danger' ? rawNoticeType : 'info';
@@ -545,48 +515,14 @@ export function getHyperPrefs(): HyperPrefs {
         logoMode,
         logoUrl: typeof raw.logoUrl === 'string' ? raw.logoUrl : '',
         logoLightUrl: typeof raw.logoLightUrl === 'string' ? raw.logoLightUrl : '',
-        faviconUrl: typeof raw.faviconUrl === 'string' ? raw.faviconUrl : '',
         copyrightText: typeof raw.copyrightText === 'string' ? raw.copyrightText : '',
+        loginTitle: typeof raw.loginTitle === 'string' && raw.loginTitle.trim() ? raw.loginTitle : DEFAULT_HYPER_PREFS.loginTitle,
+        loginSubtitle: typeof raw.loginSubtitle === 'string' && raw.loginSubtitle.trim() ? raw.loginSubtitle : DEFAULT_HYPER_PREFS.loginSubtitle,
+        seoDescription: typeof raw.seoDescription === 'string' ? raw.seoDescription : DEFAULT_HYPER_PREFS.seoDescription,
+        cardRadius,
         fontFamily,
         enforceTheme: typeof raw.enforceTheme === 'boolean' ? raw.enforceTheme : DEFAULT_HYPER_PREFS.enforceTheme,
-        borderRadius: Number.isFinite(Number(raw.borderRadius))
-            ? Math.max(4, Math.min(20, Math.round(Number(raw.borderRadius))))
-            : DEFAULT_HYPER_PREFS.borderRadius,
-        surfaceOpacity: Number.isFinite(Number(raw.surfaceOpacity))
-            ? Math.max(55, Math.min(100, Math.round(Number(raw.surfaceOpacity))))
-            : DEFAULT_HYPER_PREFS.surfaceOpacity,
-        consoleFontSize: Number.isFinite(Number(raw.consoleFontSize))
-            ? Math.max(11, Math.min(20, Math.round(Number(raw.consoleFontSize))))
-            : DEFAULT_HYPER_PREFS.consoleFontSize,
-        navbarLayout: raw.navbarLayout === 'topbar' ? 'topbar' : 'sidebar',
-        defaultSidebarCollapsed:
-            typeof raw.defaultSidebarCollapsed === 'boolean'
-                ? raw.defaultSidebarCollapsed
-                : DEFAULT_HYPER_PREFS.defaultSidebarCollapsed,
-        customCss: typeof raw.customCss === 'string' ? raw.customCss : '',
-        loginBgUrl: typeof raw.loginBgUrl === 'string' ? raw.loginBgUrl : '',
-        authAlign: raw.authAlign === 'left' || raw.authAlign === 'right' ? raw.authAlign : 'center',
-        authTitle: typeof raw.authTitle === 'string' && raw.authTitle.trim() ? raw.authTitle : 'Login',
-        authSubtitle:
-            typeof raw.authSubtitle === 'string' && raw.authSubtitle.trim()
-                ? raw.authSubtitle
-                : 'Sign in to your account',
-        authShowDiscord: typeof raw.authShowDiscord === 'boolean' ? raw.authShowDiscord : true,
-        authShowBilling: typeof raw.authShowBilling === 'boolean' ? raw.authShowBilling : true,
-        mailAccentColor: normalizeHex(
-            typeof raw.mailAccentColor === 'string' ? raw.mailAccentColor : '',
-            DEFAULT_HYPER_COLORS.primary
-        ),
-        mailFooterText: typeof raw.mailFooterText === 'string' ? raw.mailFooterText : '',
-        seoTitle: typeof raw.seoTitle === 'string' ? raw.seoTitle : '',
-        seoDescription: typeof raw.seoDescription === 'string' ? raw.seoDescription : '',
-        seoOgImage: typeof raw.seoOgImage === 'string' ? raw.seoOgImage : '',
-        defaultPrivacyBlur: Number.isFinite(Number(raw.defaultPrivacyBlur))
-            ? Math.max(3, Math.min(16, Math.round(Number(raw.defaultPrivacyBlur))))
-            : DEFAULT_HYPER_PREFS.defaultPrivacyBlur,
         noticeEnabled: typeof raw.noticeEnabled === 'boolean' ? raw.noticeEnabled : DEFAULT_HYPER_PREFS.noticeEnabled,
-        noticeDismissible:
-            typeof raw.noticeDismissible === 'boolean' ? raw.noticeDismissible : DEFAULT_HYPER_PREFS.noticeDismissible,
         noticeTitle: typeof raw.noticeTitle === 'string' ? raw.noticeTitle : '',
         noticeBody: typeof raw.noticeBody === 'string' ? raw.noticeBody : '',
         noticeType,
@@ -643,6 +579,9 @@ export function applyHyperPrefs(prefs: HyperPrefs = getHyperPrefs()): void {
     root.setAttribute('data-privacy', prefs.privacyMode ? 'true' : 'false');
     root.setAttribute('data-sidebar', prefs.sidebarCollapsed ? 'collapsed' : 'expanded');
     root.setAttribute('data-effect', prefs.showEffect ? 'true' : 'false');
+
+    const radiusPx = prefs.cardRadius === 'sharp' ? '6px' : prefs.cardRadius === 'soft' ? '18px' : '12px';
+    root.style.setProperty('--hp-radius', radiusPx);
 
     // Exact Hyper V1 variables
     root.style.setProperty('--hp-primary', c.primary);
@@ -714,33 +653,11 @@ export function applyHyperPrefs(prefs: HyperPrefs = getHyperPrefs()): void {
         if (linkEl.href !== href) linkEl.href = href;
     }
 
-    // Apply Privacy Mode blur strength configured in Addon Manager / Theme Studio
+    // Apply Privacy Mode blur strength configured in Addon Manager
     const privacyCfg = prefs.addons.configs?.['privacy-mode'];
-    const rawBlur = Number(privacyCfg?.blurPx ?? prefs.defaultPrivacyBlur);
-    const privacyBlur = Number.isFinite(rawBlur) ? Math.max(3, Math.min(16, rawBlur)) : 6;
+    const rawBlur = Number(privacyCfg?.blurPx);
+    const privacyBlur = Number.isFinite(rawBlur) ? Math.max(3, Math.min(16, rawBlur)) : 5.5;
     root.style.setProperty('--hp-privacy-blur', `${privacyBlur}px`);
-
-    // Apply live border radius & surface opacity
-    const radius = Number.isFinite(prefs.borderRadius) ? Math.max(4, Math.min(20, prefs.borderRadius)) : 12;
-    const surfAlpha = Number.isFinite(prefs.surfaceOpacity) ? Math.max(0.55, Math.min(1, prefs.surfaceOpacity / 100)) : 0.92;
-    root.style.setProperty('--hp-radius', `${radius}px`);
-    root.style.setProperty('--hp-surface', `rgba(20, 19, 19, ${surfAlpha.toFixed(2)})`);
-    root.setAttribute('data-nav-layout', prefs.navbarLayout === 'topbar' ? 'topbar' : 'sidebar');
-
-    // Safely inject admin custom CSS if set
-    const cssId = 'hp-custom-css';
-    let cssEl = document.getElementById(cssId) as HTMLStyleElement | null;
-    if (prefs.customCss && prefs.customCss.trim()) {
-        const cleanCss = prefs.customCss.replace(/<\/?\s*(style|script)\b[^>]*>/gi, '');
-        if (!cssEl) {
-            cssEl = document.createElement('style');
-            cssEl.id = cssId;
-            document.head.appendChild(cssEl);
-        }
-        cssEl.textContent = cleanCss;
-    } else if (cssEl) {
-        cssEl.textContent = '';
-    }
 
     // Update browser theme-color meta
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');

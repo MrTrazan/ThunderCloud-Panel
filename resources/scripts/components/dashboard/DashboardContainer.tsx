@@ -41,48 +41,47 @@ export default () => {
     const [pinnedIds, setPinnedIds] = usePersistedState<string[]>(`${uuid}:pinned_servers`, []);
 
     const [sorterOpen, setSorterOpen] = useState(true);
-    const [noticeDismissed, setNoticeDismissed] = useState(false);
     const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
     const [sortByName, setSortByName] = useState(false);
     const [sortAsc, setSortAsc] = useState(true);
     const [statusMap, setStatusMap] = useState<Record<string, boolean>>({});
+    const pendingStatusRef = useRef<Record<string, boolean>>({});
+    const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const { data: servers, error } = useSWR<PaginatedResult<Server>>(
         ['/api/client/servers', showOnlyAdmin && rootAdmin, page],
-        () => getServers({ page, type: showOnlyAdmin && rootAdmin ? 'admin' : undefined })
+        () => getServers({ page, type: showOnlyAdmin && rootAdmin ? 'admin' : undefined }),
+        { revalidateOnFocus: false }
     );
 
-    const pendingStatusesRef = useRef<Record<string, boolean>>({});
-    const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
     const onStatsLoaded = useCallback((serverUuid: string, online: boolean) => {
-        pendingStatusesRef.current[serverUuid] = online;
+        pendingStatusRef.current[serverUuid] = online;
         if (flushTimerRef.current) return;
         flushTimerRef.current = setTimeout(() => {
-            const batch = pendingStatusesRef.current;
-            pendingStatusesRef.current = {};
             flushTimerRef.current = null;
+            const batch = pendingStatusRef.current;
+            pendingStatusRef.current = {};
+            const keys = Object.keys(batch);
+            if (!keys.length) return;
             setStatusMap((prev) => {
                 let changed = false;
-                const next = { ...prev };
-                for (const key of Object.keys(batch)) {
-                    if (next[key] !== batch[key]) {
-                        next[key] = batch[key];
+                for (let i = 0; i < keys.length; i++) {
+                    if (prev[keys[i]] !== batch[keys[i]]) {
                         changed = true;
+                        break;
                     }
                 }
-                return changed ? next : prev;
+                return changed ? { ...prev, ...batch } : prev;
             });
-        }, 160);
+        }, 260);
     }, []);
 
-    useEffect(() => {
-        return () => {
-            if (flushTimerRef.current) {
-                clearTimeout(flushTimerRef.current);
-            }
-        };
-    }, []);
+    useEffect(
+        () => () => {
+            if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
+        },
+        []
+    );
 
     const onTogglePin = useCallback(
         (serverUuid: string) => {
@@ -155,15 +154,11 @@ export default () => {
             <PageHeader icon={<ServerStackIcon size={17} />} title={'Dashboard'} subtitle={'Manage your game servers'} />
 
             {/* Live Admin-Configured Dashboard Notice Banner */}
-            {prefs.addons.dashboardNotices &&
-                prefs.noticeEnabled &&
-                !noticeDismissed &&
-                (prefs.noticeTitle || prefs.noticeBody) && (
+            {prefs.addons.dashboardNotices && prefs.noticeEnabled && (prefs.noticeTitle || prefs.noticeBody) && (
                 <div
                     className={'hp-card'}
                     style={{
-                        position: 'relative',
-                        padding: prefs.noticeDismissible ? '14px 40px 14px 18px' : '14px 18px',
+                        padding: '14px 18px',
                         marginBottom: '20px',
                         borderColor:
                             prefs.noticeType === 'success'
@@ -190,29 +185,6 @@ export default () => {
                         <div style={{ fontSize: '14px', color: '#e4e4e7', marginTop: '2px', lineHeight: 1.45 }}>
                             {prefs.noticeBody}
                         </div>
-                    )}
-                    {prefs.noticeDismissible && (
-                        <button
-                            type={'button'}
-                            aria-label={'Dismiss notice'}
-                            onClick={() => setNoticeDismissed(true)}
-                            style={{
-                                position: 'absolute',
-                                top: '10px',
-                                right: '10px',
-                                width: '24px',
-                                height: '24px',
-                                borderRadius: '6px',
-                                border: 'none',
-                                background: 'rgba(255,255,255,0.08)',
-                                color: '#e4e4e7',
-                                cursor: 'pointer',
-                                fontSize: '14px',
-                                lineHeight: 1,
-                            }}
-                        >
-                            &times;
-                        </button>
                     )}
                 </div>
             )}
@@ -602,22 +574,33 @@ export default () => {
                                       margin: '0 auto',
                                   };
 
-                        const animateCards = visible.length <= 12;
+                        const lightweight = visible.length > 8;
                         return (
-                            <div key={prefs.dashboardView} style={containerStyle}>
-                                {visible.map((server, idx) =>
-                                    animateCards ? (
+                            <motion.div
+                                key={prefs.dashboardView}
+                                style={containerStyle}
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                transition={{ duration: 0.2 }}
+                            >
+                                <AnimatePresence>
+                                    {visible.map((server, idx) => (
                                         <motion.div
                                             key={server.uuid}
                                             initial={{
                                                 opacity: 0,
-                                                rotateY: prefs.dashboardView === 'grid' && prefs.addons.flipCards ? -45 : 0,
-                                                y: 12,
+                                                rotateY: !lightweight && prefs.dashboardView === 'grid' && prefs.addons.flipCards ? -90 : 0,
+                                                y: lightweight ? 6 : 16,
+                                                scale: lightweight ? 0.98 : 0.94,
                                             }}
-                                            animate={{ opacity: 1, rotateY: 0, y: 0 }}
+                                            animate={{ opacity: 1, rotateY: 0, y: 0, scale: 1 }}
+                                            exit={{
+                                                opacity: 0,
+                                                scale: 0.94,
+                                            }}
                                             transition={{
-                                                duration: 0.34,
-                                                delay: Math.min(idx * 0.04, 0.24),
+                                                duration: lightweight ? 0.18 : 0.45,
+                                                delay: lightweight ? 0 : Math.min(idx * 0.06, 0.28),
                                                 ease: [0.22, 1, 0.36, 1],
                                             }}
                                             style={{
@@ -633,25 +616,9 @@ export default () => {
                                                 onStatsLoaded={onStatsLoaded}
                                             />
                                         </motion.div>
-                                    ) : (
-                                        <div
-                                            key={server.uuid}
-                                            style={{
-                                                width: prefs.dashboardView === 'grid' ? '300px' : '100%',
-                                                maxWidth: '100%',
-                                            }}
-                                        >
-                                            <ServerRow
-                                                server={server}
-                                                viewMode={prefs.dashboardView}
-                                                pinned={(pinnedIds || []).includes(server.uuid)}
-                                                onTogglePin={onTogglePin}
-                                                onStatsLoaded={onStatsLoaded}
-                                            />
-                                        </div>
-                                    )
-                                )}
-                            </div>
+                                    ))}
+                                </AnimatePresence>
+                            </motion.div>
                         );
                     }}
                 </Pagination>

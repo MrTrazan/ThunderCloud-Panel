@@ -23,10 +23,6 @@ export default forwardRef<HTMLFormElement, Props>(({ title, subtitle, icon, ...p
 
     const billingHref = prefs.billingUrl?.trim() || '#';
     const discordHref = prefs.discordUrl?.trim() || 'https://discord.gg/';
-    const alignJustify =
-        prefs.authAlign === 'left' ? 'flex-start' : prefs.authAlign === 'right' ? 'flex-end' : 'center';
-    const showDiscord = prefs.authShowDiscord !== false;
-    const showBilling = prefs.authShowBilling !== false;
 
     return (
         <div
@@ -44,52 +40,50 @@ export default forwardRef<HTMLFormElement, Props>(({ title, subtitle, icon, ...p
                 <HyperBrand displayName={displayName} />
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    {showBilling && (
-                        <a
-                            href={billingHref}
-                            target={billingHref.startsWith('http') ? '_blank' : undefined}
-                            rel={billingHref.startsWith('http') ? 'noopener noreferrer' : undefined}
-                            className={'hp-auth-link-icon'}
-                            title={'Billing'}
-                            aria-label={'Billing'}
-                            onClick={(e) => {
-                                if (billingHref === '#') e.preventDefault();
-                            }}
-                        >
-                            <CreditCardIcon size={16} strokeWidth={1.6} />
-                        </a>
-                    )}
+                    {/* Borderless outline Billing Icon matching showcase video */}
+                    <a
+                        href={billingHref}
+                        target={billingHref.startsWith('http') ? '_blank' : undefined}
+                        rel={billingHref.startsWith('http') ? 'noopener noreferrer' : undefined}
+                        className={'hp-auth-link-icon'}
+                        title={'Billing'}
+                        aria-label={'Billing'}
+                        onClick={(e) => {
+                            if (billingHref === '#') e.preventDefault();
+                        }}
+                    >
+                        <CreditCardIcon size={16} strokeWidth={1.6} />
+                    </a>
 
-                    {showDiscord && (
-                        <a
-                            href={discordHref}
-                            target={'_blank'}
-                            rel={'noopener noreferrer'}
-                            className={'hp-btn-primary'}
-                            style={{ padding: '6.5px 15px', fontSize: '13px', gap: '7px', borderRadius: '6px' }}
-                        >
-                            <DiscordIcon style={{ fontSize: '14px' }} />
-                            <span>Discord</span>
-                        </a>
-                    )}
+                    {/* Primary Discord Button */}
+                    <a
+                        href={discordHref}
+                        target={'_blank'}
+                        rel={'noopener noreferrer'}
+                        className={'hp-btn-primary'}
+                        style={{ padding: '6.5px 15px', fontSize: '13px', gap: '7px', borderRadius: '6px' }}
+                    >
+                        <DiscordIcon style={{ fontSize: '14px' }} />
+                        <span>Discord</span>
+                    </a>
                 </div>
             </header>
 
-            {/* Centered/Aligned Auth Card over live Aurora + Stars + Dotted Globe */}
+            {/* Centered Auth Card over live Aurora + Stars + Dotted Globe */}
             <main
                 style={{
                     flex: 1,
                     display: 'flex',
                     flexDirection: 'column',
-                    alignItems: alignJustify,
+                    alignItems: 'center',
                     justifyContent: 'center',
-                    padding: '28px clamp(16px, 5vw, 72px)',
+                    padding: '28px 16px',
                 }}
             >
                 <div style={{ width: '100%', maxWidth: '416px' }}>
                     <FlashMessageRender className={'mb-3'} />
                     <Form {...props} ref={ref}>
-                        <div className={'hp-auth-card'} style={{ padding: '28px' }}>
+                        <div className={'hp-auth-card'} style={{ padding: '28px', borderRadius: 'var(--hp-radius, 12px)' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '22px' }}>
                                 <span className={'hp-icon-box'}>
                                     {React.isValidElement(icon) ? (

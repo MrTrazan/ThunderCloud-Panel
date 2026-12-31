@@ -98,20 +98,6 @@ export default () => {
     }, [defaultCopyLabel]);
 
     useEffect(() => {
-        const fs = Math.max(11, Math.min(20, Number(prefs.consoleFontSize) || 14));
-        if (terminal.options.fontSize !== fs) {
-            terminal.options.fontSize = fs;
-            if (terminal.element) {
-                try {
-                    fitAddon.fit();
-                } catch {
-                    // ignore fit before mount
-                }
-            }
-        }
-    }, [prefs.consoleFontSize, terminal]);
-
-    useEffect(() => {
         noiseFilterRef.current = prefs.addons.consoleFilters
             ? [filterCfg.defaultFilters || '', noiseFilter].filter(Boolean).join(',')
             : '';

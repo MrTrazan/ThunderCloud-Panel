@@ -5,6 +5,7 @@ namespace Pterodactyl\Http\Controllers\Admin;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Illuminate\Http\Request;
+use Pterodactyl\Models\Server;
 use Illuminate\Http\JsonResponse;
 use Pterodactyl\Facades\Activity;
 use Pterodactyl\Support\HyperAddonCatalog;
@@ -23,10 +24,39 @@ class HyperThemeController extends Controller
      */
     public function theme(): View
     {
+        $prefs = HyperThemeDefaults::safeRead($this->settings);
+        $servers = Server::query()
+            ->select(['id', 'uuid', 'uuidShort', 'name'])
+            ->orderBy('name')
+            ->limit(100)
+            ->get()
+            ->map(fn (Server $s) => [
+                'id' => $s->uuidShort,
+                'uuid' => $s->uuid,
+                'name' => $s->name,
+            ])
+            ->values();
+
+        $installedCommit = 'unknown';
+        $versionFile = base_path('.thundercloud-version');
+        if (is_file($versionFile)) {
+            $decoded = json_decode((string) @file_get_contents($versionFile), true);
+            if (is_array($decoded) && !empty($decoded['short_commit'])) {
+                $installedCommit = (string) $decoded['short_commit'];
+            }
+        }
+
         return view('admin.theme', [
-            'prefs' => HyperThemeDefaults::safeRead($this->settings),
+            'prefs' => $prefs,
             'fonts' => HyperAddonCatalog::ALLOWED_FONTS,
             'siteName' => config('app.name', 'ThunderCloud'),
+            'servers' => $servers,
+            'installedCommit' => $installedCommit,
+            'mailInfo' => [
+                'driver' => config('mail.default', 'smtp'),
+                'fromAddress' => config('mail.from.address', 'noreply@example.com'),
+                'fromName' => config('mail.from.name', config('app.name', 'ThunderCloud')),
+            ],
         ]);
     }
 
@@ -57,7 +87,6 @@ class HyperThemeController extends Controller
             $next = HyperThemeDefaults::defaults();
             $next['addons'] = $current['addons'];
             $next['noticeEnabled'] = $current['noticeEnabled'];
-            $next['noticeDismissible'] = $current['noticeDismissible'];
             $next['noticeTitle'] = $current['noticeTitle'];
             $next['noticeBody'] = $current['noticeBody'];
             $next['noticeType'] = $current['noticeType'];

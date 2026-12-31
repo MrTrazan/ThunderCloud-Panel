@@ -23,7 +23,6 @@ import {
     SlidersOutlineIcon,
     TagOutlineIcon,
     TerminalOutlineIcon,
-    UserOutlineIcon,
     UsersOutlineIcon,
 } from '@/components/elements/HyperIcons';
 import { ApplicationStore } from '@/state';
@@ -78,7 +77,7 @@ const MC_UTIL_ITEMS: {
     icon: React.ComponentType<{ size?: number }>;
     addonKey: 'playerManager' | 'pluginManager' | 'modManager' | 'versionManager' | 'propertiesEditor' | 'uploadFromUrl';
 }[] = [
-    { tab: 'players', label: 'Players', icon: UserOutlineIcon, addonKey: 'playerManager' },
+    { tab: 'players', label: 'Players', icon: UsersOutlineIcon, addonKey: 'playerManager' },
     { tab: 'plugins', label: 'Plugins', icon: PlugOutlineIcon, addonKey: 'pluginManager' },
     { tab: 'mods', label: 'Mods', icon: BlocksOutlineIcon, addonKey: 'modManager' },
     { tab: 'versions', label: 'Version', icon: TagOutlineIcon, addonKey: 'versionManager' },

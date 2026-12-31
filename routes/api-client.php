@@ -72,6 +72,12 @@ Route::group([
     Route::post('/command', [Client\Servers\CommandController::class, 'index']);
     Route::post('/power', [Client\Servers\PowerController::class, 'index']);
 
+    Route::group(['prefix' => '/players'], function () {
+        Route::get('/', [Client\Servers\PlayerManagerController::class, 'overview']);
+        Route::get('/{playerUuid}/nbt', [Client\Servers\PlayerManagerController::class, 'playerDetails']);
+        Route::post('/lists', [Client\Servers\PlayerManagerController::class, 'modifyList']);
+    });
+
     Route::group(['prefix' => '/databases'], function () {
         Route::get('/', [Client\Servers\DatabaseController::class, 'index']);
         Route::middleware([ResourceLimit::Database->middleware()])

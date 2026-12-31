@@ -411,11 +411,11 @@
     <div class="hp-am-cfg-card">
         <div style="font-size:15px;font-weight:700;color:#fff;">Minecraft Utilities (Live Tab)</div>
         <div class="hp-am-cfg-row">
-            <div><div style="font-size:13.5px;font-weight:600;color:#fff;">Enable Mc Utils Server Tab</div><div style="font-size:12px;color:#a1a1aa;">Shows Players, Properties, Plugins, Mods, Versions &amp; URL Pull</div></div>
+            <div><div style="font-size:13.5px;font-weight:600;color:#fff;">Enable Mc Utils Server Tab</div><div style="font-size:12px;color:#a1a1aa;">Shows Players, Plugins, Mods, Versions &amp; URL Pull</div></div>
             <button type="button" class="hp-switch" data-addon="mcUtilsEnabled"><span class="hp-switch-thumb"></span></button>
         </div>
         <div class="hp-am-cfg-row">
-            <div><div style="font-size:13.5px;font-weight:600;color:#fff;">Player Manager</div><div style="font-size:12px;color:#a1a1aa;">Live players, commands, whitelist, OP, bans &amp; NBT inventory</div></div>
+            <div><div style="font-size:13.5px;font-weight:600;color:#fff;">Minecraft Player Manager</div><div style="font-size:12px;color:#a1a1aa;">Inventory, health, gamemode, OPs &amp; bans</div></div>
             <button type="button" class="hp-switch" data-addon="playerManager"><span class="hp-switch-thumb"></span></button>
         </div>
         <div class="hp-am-cfg-row">
@@ -545,7 +545,8 @@
     var ROUTES = {
         'admin.theme': @json(route('admin.theme')),
         'admin.overloads': @json(route('admin.overloads')),
-        'admin.settings': @json(route('admin.settings'))
+        'admin.settings': @json(route('admin.settings')),
+        'admin.servers': @json(route('admin.servers'))
     };
     PREFS.addons = PREFS.addons || {};
     PREFS.addons.catalog = PREFS.addons.catalog || {};

@@ -1,117 +1,122 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ServerContext } from '@/state/server';
-import { usePermissions } from '@/plugins/usePermissions';
-import useWebsocketEvent from '@/plugins/useWebsocketEvent';
 import { SocketEvent } from '@/components/server/events';
+import useWebsocketEvent from '@/plugins/useWebsocketEvent';
 import http, { httpErrorToHuman } from '@/api/http';
-import getFileContents from '@/api/server/files/getFileContents';
-import saveFileContents from '@/api/server/files/saveFileContents';
-import loadDirectory from '@/api/server/files/loadDirectory';
-import getFileDownloadUrl from '@/api/server/files/getFileDownloadUrl';
-import { ParsedPlayerData, parsePlayerDat } from '@/lib/minecraftNbt';
 import { getAddonConfig, useHyperPrefs } from '@/lib/thundercloud';
 import {
+    PlayOutlineIcon,
+    RotateCwOutlineIcon,
     SearchOutlineIcon,
     ShieldOutlineIcon,
     TrashOutlineIcon,
+    UserOutlineIcon,
     UsersOutlineIcon,
 } from '@/components/elements/HyperIcons';
 
-type SubTab = 'online' | 'whitelist' | 'ops' | 'banned' | 'banned-ips' | 'data';
-
-interface WhitelistEntry {
+export interface PlayerRecord {
     uuid: string;
     name: string;
+    isOp: boolean;
+    opLevel: number;
+    isWhitelisted: boolean;
+    isBanned: boolean;
+    banReason: string;
+    hasPlayerData: boolean;
+    expiresOn: string;
 }
 
-interface OpEntry {
-    uuid: string;
-    name: string;
-    level: number;
-    bypassesPlayerLimit: boolean;
-}
-
-interface BanEntry {
-    uuid: string;
-    name: string;
-    created: string;
-    source: string;
-    expires: string;
-    reason: string;
-}
-
-interface BanIpEntry {
+interface BannedIpEntry {
     ip: string;
-    created: string;
-    source: string;
-    expires: string;
-    reason: string;
+    reason?: string;
+    created?: string;
+    source?: string;
 }
 
-interface UserCacheEntry {
-    name: string;
+interface PlayerNbtItem {
+    slot: number;
+    id: string;
+    fullId: string;
+    count: number;
+    name?: string;
+}
+
+interface PlayerNbtDetails {
     uuid: string;
-    expiresOn?: string;
+    world: string;
+    nbt: {
+        health: number;
+        foodLevel: number;
+        foodSaturation: number;
+        xpLevel: number;
+        xpProgress: number;
+        gameMode: number;
+        gameModeName: string;
+        dimension: string;
+        pos: { x: number; y: number; z: number };
+        selectedSlot: number;
+        inventory: PlayerNbtItem[];
+        enderChest: PlayerNbtItem[];
+    } | null;
+    nbtError?: string | null;
+    stats: {
+        playMinutes: number;
+        deaths: number;
+        mobKills: number;
+        playerKills: number;
+        jumps: number;
+        walkMeters: number;
+    } | null;
 }
 
-function safeJsonArray<T>(raw: string): T[] {
-    try {
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? (parsed as T[]) : [];
-    } catch {
-        return [];
-    }
+type PlayerSubTab = 'all' | 'online' | 'ops' | 'whitelist' | 'banned' | 'banned-ips';
+
+function formatItemLabel(id: string): string {
+    return id.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function prettifyItemId(id: string): string {
-    return id
-        .replace(/^minecraft:/, '')
-        .split('_')
-        .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ''))
-        .join(' ');
-}
-
-function PlayerAvatar({ name, showAvatars, size = 34 }: { name: string; showAvatars: boolean; size?: number }) {
-    const [failed, setFailed] = useState(false);
-    const initial = (name || '?').trim().charAt(0).toUpperCase();
-    if (!showAvatars || failed || !name || /^[0-9a-f-]{32,36}$/i.test(name)) {
+function PlayerAvatar({ name, size = 36 }: { name: string; size?: number }) {
+    const [err, setErr] = useState(false);
+    const validMc = /^[A-Za-z0-9_]{1,16}$/.test(name);
+    if (!validMc || err) {
         return (
             <span
                 style={{
                     width: `${size}px`,
                     height: `${size}px`,
                     borderRadius: '8px',
-                    background: 'rgba(var(--hp-primary-rgb), 0.16)',
-                    border: '1px solid rgba(var(--hp-primary-rgb), 0.4)',
+                    backgroundColor: 'rgba(var(--hp-primary-rgb), 0.18)',
+                    border: '1px solid rgba(var(--hp-primary-rgb), 0.42)',
                     color: '#fff',
-                    fontWeight: 700,
-                    fontSize: `${Math.max(12, Math.round(size * 0.42))}px`,
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    fontWeight: 700,
+                    fontSize: `${Math.round(size * 0.42)}px`,
                     flexShrink: 0,
                 }}
             >
-                {initial}
+                {(name || '?').charAt(0).toUpperCase()}
             </span>
         );
     }
 
     return (
         <img
-            src={`https://mc-heads.net/avatar/${encodeURIComponent(name)}/${size * 2}`}
+            src={`https://mc-heads.net/avatar/${encodeURIComponent(name)}/${size}`}
             alt={name}
             width={size}
             height={size}
             loading={'lazy'}
-            onError={() => setFailed(true)}
+            decoding={'async'}
+            onError={() => setErr(true)}
             style={{
                 width: `${size}px`,
                 height: `${size}px`,
                 borderRadius: '8px',
-                border: '1px solid rgba(255,255,255,0.12)',
-                imageRendering: 'pixelated',
+                border: '1px solid rgba(255,255,255,0.14)',
                 flexShrink: 0,
+                objectFit: 'cover',
             }}
         />
     );
@@ -122,1129 +127,786 @@ export default function PlayerManagerTab({
 }: {
     onBanner: (b: { kind: 'ok' | 'err'; text: string } | null) => void;
 }) {
+    const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
+    const status = ServerContext.useStoreState((state) => state.status.value);
+    const { connected, instance } = ServerContext.useStoreState((state) => state.socket);
     const [prefs] = useHyperPrefs();
-    const pmCfg = getAddonConfig<{ worldFolder?: string; showAvatars?: boolean; allowCommands?: boolean }>(
+    const pmCfg = getAddonConfig<{ allowInventoryView?: boolean; allowModeration?: boolean; defaultWorld?: string }>(
         prefs,
         'player-manager'
     );
-    const showAvatars = pmCfg.showAvatars !== false;
-    const allowCommands = pmCfg.allowCommands !== false;
+    const allowInventoryView = pmCfg.allowInventoryView !== false;
+    const allowModeration = pmCfg.allowModeration !== false;
 
-    const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
-    const status = ServerContext.useStoreState((state) => state.status.value);
-    const [canConsole] = usePermissions(['control.console']);
-    const isOnline = status === 'running';
+    const isRunning = status === 'running';
 
-    const [subTab, setSubTab] = useState<SubTab>('online');
     const [loading, setLoading] = useState(false);
-    const [busyCmd, setBusyCmd] = useState(false);
+    const [world, setWorld] = useState(pmCfg.defaultWorld || 'world');
+    const [players, setPlayers] = useState<PlayerRecord[]>([]);
+    const [bannedIps, setBannedIps] = useState<BannedIpEntry[]>([]);
+    const [onlineNames, setOnlineNames] = useState<string[]>([]);
+    const [maxOnline, setMaxOnline] = useState<number | null>(null);
+    const [subTab, setSubTab] = useState<PlayerSubTab>('all');
     const [search, setSearch] = useState('');
 
-    // File-backed lists
-    const [worldName, setWorldName] = useState(
-        typeof pmCfg.worldFolder === 'string' && pmCfg.worldFolder.trim() ? pmCfg.worldFolder.trim() : 'world'
-    );
-    const [whitelist, setWhitelist] = useState<WhitelistEntry[]>([]);
-    const [ops, setOps] = useState<OpEntry[]>([]);
-    const [banned, setBanned] = useState<BanEntry[]>([]);
-    const [bannedIps, setBannedIps] = useState<BanIpEntry[]>([]);
-    const [userCache, setUserCache] = useState<UserCacheEntry[]>([]);
-    const [datUuids, setDatUuids] = useState<string[]>([]);
+    const [selectedKey, setSelectedKey] = useState<string>('');
+    const [detailsLoading, setDetailsLoading] = useState(false);
+    const [details, setDetails] = useState<PlayerNbtDetails | null>(null);
+    const [actionBusy, setActionBusy] = useState(false);
 
-    // Online players detected via `list` console response
-    const [onlinePlayers, setOnlinePlayers] = useState<string[]>([]);
-    const [onlineCap, setOnlineCap] = useState<number | null>(null);
-    const [selectedPlayer, setSelectedPlayer] = useState('');
-    const [manualName, setManualName] = useState('');
-    const [reasonInput, setReasonInput] = useState('');
+    // Quick forms
+    const [quickTarget, setQuickTarget] = useState('');
+    const [quickReason, setQuickReason] = useState('');
     const [giveItem, setGiveItem] = useState('minecraft:diamond');
-    const [giveCount, setGiveCount] = useState(16);
-    const [tpTarget, setTpTarget] = useState('');
-    const [msgText, setMsgText] = useState('');
-    const [xpAmount, setXpAmount] = useState(10);
+    const [giveCount, setGiveCount] = useState(1);
+    const [tpCoords, setTpCoords] = useState({ x: '0', y: '80', z: '0' });
+    const [actionReason, setActionReason] = useState('');
 
-    // Add entry inputs
-    const [newName, setNewName] = useState('');
-    const [newOpLevel, setNewOpLevel] = useState(4);
-    const [newBanReason, setNewBanReason] = useState('Banned by an operator.');
-    const [newBanIp, setNewBanIp] = useState('');
+    const fetchOverview = useCallback(async () => {
+        setLoading(true);
+        try {
+            const { data } = await http.get(`/api/client/servers/${uuid}/players`, {
+                params: pmCfg.defaultWorld ? { world: pmCfg.defaultWorld } : undefined,
+            });
+            setWorld(data.world || 'world');
+            setPlayers(Array.isArray(data.players) ? data.players : []);
+            setBannedIps(Array.isArray(data.bannedIps) ? data.bannedIps : []);
+        } catch (err) {
+            onBanner({ kind: 'err', text: `Failed to load players: ${httpErrorToHuman(err)}` });
+        } finally {
+            setLoading(false);
+        }
+    }, [uuid, pmCfg.defaultWorld]);
 
-    // NBT inspector state
-    const [nbtUuid, setNbtUuid] = useState('');
-    const [nbtLoading, setNbtLoading] = useState(false);
-    const [nbtData, setNbtData] = useState<ParsedPlayerData | null>(null);
-    const [nbtError, setNbtError] = useState('');
+    const requestOnlineList = useCallback(() => {
+        if (connected && instance && isRunning) {
+            instance.send('send command', 'list');
+        }
+    }, [connected, instance, isRunning]);
 
-    const sendCommand = useCallback(
-        async (command: string, okMsg?: string) => {
-            if (!allowCommands) {
-                onBanner({ kind: 'err', text: 'Console player commands are disabled in Addon Manager.' });
-                return false;
-            }
-            if (!canConsole) {
-                onBanner({ kind: 'err', text: 'You do not have control.console permission on this server.' });
-                return false;
-            }
-            setBusyCmd(true);
-            try {
-                await http.post(`/api/client/servers/${uuid}/command`, { command });
-                if (okMsg) onBanner({ kind: 'ok', text: okMsg });
-                return true;
-            } catch (err) {
-                onBanner({ kind: 'err', text: `Command failed: ${httpErrorToHuman(err)}` });
-                return false;
-            } finally {
-                setBusyCmd(false);
-            }
-        },
-        [uuid, canConsole, allowCommands, onBanner]
-    );
+    useEffect(() => {
+        fetchOverview();
+    }, [fetchOverview]);
 
-    // Parse live Minecraft `list` console output
-    useWebsocketEvent(SocketEvent.CONSOLE_OUTPUT, (line: string) => {
+    useEffect(() => {
+        if (connected && instance && isRunning) {
+            requestOnlineList();
+        }
+    }, [connected, instance, isRunning]);
+
+    useWebsocketEvent(SocketEvent.CONSOLE_OUTPUT, (rawLine: string) => {
         // eslint-disable-next-line no-control-regex
-        const plain = String(line || '').replace(/\u001b\[[0-9;]*m/g, '');
-        const match = plain.match(/There are\s+(\d+)\s+of a max of\s+(\d+)\s+players online:(.*)/i);
-        if (match) {
-            const cap = Number(match[2]);
-            const rawList = (match[3] || '').trim();
-            const names = rawList
-                ? rawList
-                      .split(',')
-                      .map((s) => s.trim())
-                      .filter(Boolean)
-                : [];
-            setOnlineCap(Number.isFinite(cap) ? cap : null);
-            setOnlinePlayers(names);
-            if (!selectedPlayer && names.length > 0) {
-                setSelectedPlayer(names[0]);
+        const line = rawLine.replace(/\u001b\[[0-9;]*m/g, '').trim();
+        const listMatch = line.match(/There are (\d+) (?:of a max(?:imum)? of|out of maximum) (\d+) players online:\s*(.*)$/i);
+        if (listMatch) {
+            setMaxOnline(Number(listMatch[2]) || null);
+            const namesRaw = (listMatch[3] || '').trim();
+            if (!namesRaw) {
+                setOnlineNames([]);
+            } else {
+                const parsed = namesRaw
+                    .split(',')
+                    .map((n) => n.trim().replace(/^\[[^\]]+\]\s*/, ''))
+                    .filter((n) => /^[A-Za-z0-9_]{1,16}$/.test(n));
+                setOnlineNames(Array.from(new Set(parsed)));
             }
+            return;
+        }
+        const joinMatch = line.match(/:\s*([A-Za-z0-9_]{1,16}) joined the game/i);
+        if (joinMatch) {
+            const p = joinMatch[1];
+            setOnlineNames((prev) => (prev.some((x) => x.toLowerCase() === p.toLowerCase()) ? prev : [...prev, p]));
+            return;
+        }
+        const leftMatch = line.match(/:\s*([A-Za-z0-9_]{1,16}) left the game/i);
+        if (leftMatch) {
+            const p = leftMatch[1].toLowerCase();
+            setOnlineNames((prev) => prev.filter((x) => x.toLowerCase() !== p));
         }
     });
 
-    const loadAllFiles = useCallback(async () => {
-        setLoading(true);
-        let detectedWorld = worldName;
-        try {
-            const propsRaw = await getFileContents(uuid, '/server.properties');
-            const m = propsRaw.match(/^level-name=(.+)$/m);
-            if (m && m[1].trim()) {
-                detectedWorld = m[1].trim();
-                setWorldName(detectedWorld);
+    const onlineSet = useMemo(() => new Set(onlineNames.map((n) => n.toLowerCase())), [onlineNames]);
+
+    const mergedPlayers = useMemo(() => {
+        const list = [...players];
+        for (const onName of onlineNames) {
+            if (!list.some((p) => p.name.toLowerCase() === onName.toLowerCase())) {
+                list.unshift({
+                    uuid: '',
+                    name: onName,
+                    isOp: false,
+                    opLevel: 0,
+                    isWhitelisted: false,
+                    isBanned: false,
+                    banReason: '',
+                    hasPlayerData: false,
+                    expiresOn: '',
+                });
             }
-        } catch {
-            // keep default world folder
         }
+        return list.sort((a, b) => {
+            const aOn = onlineSet.has(a.name.toLowerCase()) ? 1 : 0;
+            const bOn = onlineSet.has(b.name.toLowerCase()) ? 1 : 0;
+            if (aOn !== bOn) return bOn - aOn;
+            if (a.isOp !== b.isOp) return Number(b.isOp) - Number(a.isOp);
+            return a.name.localeCompare(b.name);
+        });
+    }, [players, onlineNames, onlineSet]);
 
-        const [wl, op, bn, bi, uc] = await Promise.all([
-            getFileContents(uuid, '/whitelist.json').catch(() => '[]'),
-            getFileContents(uuid, '/ops.json').catch(() => '[]'),
-            getFileContents(uuid, '/banned-players.json').catch(() => '[]'),
-            getFileContents(uuid, '/banned-ips.json').catch(() => '[]'),
-            getFileContents(uuid, '/usercache.json').catch(() => '[]'),
-        ]);
+    const filteredPlayers = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        return mergedPlayers.filter((p) => {
+            if (subTab === 'online' && !onlineSet.has(p.name.toLowerCase())) return false;
+            if (subTab === 'ops' && !p.isOp) return false;
+            if (subTab === 'whitelist' && !p.isWhitelisted) return false;
+            if (subTab === 'banned' && !p.isBanned) return false;
+            if (!q) return true;
+            return p.name.toLowerCase().includes(q) || p.uuid.toLowerCase().includes(q);
+        });
+    }, [mergedPlayers, subTab, search, onlineSet]);
 
-        setWhitelist(safeJsonArray<WhitelistEntry>(wl));
-        setOps(safeJsonArray<OpEntry>(op));
-        setBanned(safeJsonArray<BanEntry>(bn));
-        setBannedIps(safeJsonArray<BanIpEntry>(bi));
-        setUserCache(safeJsonArray<UserCacheEntry>(uc));
-
-        try {
-            const files = await loadDirectory(uuid, `/${detectedWorld}/playerdata`);
-            const uuids = files
-                .filter((f) => f.isFile && /^[0-9a-f-]{32,36}\.dat$/i.test(f.name))
-                .map((f) => f.name.replace(/\.dat$/i, ''));
-            setDatUuids(uuids);
-        } catch {
-            setDatUuids([]);
-        }
-        setLoading(false);
-    }, [uuid]);
-
-    useEffect(() => {
-        loadAllFiles();
-    }, [loadAllFiles]);
-
-    const nameByUuid = useMemo(() => {
-        const m = new Map<string, string>();
-        for (const u of userCache) if (u.uuid && u.name) m.set(u.uuid.toLowerCase(), u.name);
-        for (const o of ops) if (o.uuid && o.name) m.set(o.uuid.toLowerCase(), o.name);
-        for (const w of whitelist) if (w.uuid && w.name) m.set(w.uuid.toLowerCase(), w.name);
-        for (const b of banned) if (b.uuid && b.name) m.set(b.uuid.toLowerCase(), b.name);
-        return m;
-    }, [userCache, ops, whitelist, banned]);
-
-    const uuidByName = useMemo(() => {
-        const m = new Map<string, string>();
-        for (const [u, n] of Array.from(nameByUuid.entries())) {
-            m.set(n.toLowerCase(), u);
-        }
-        return m;
-    }, [nameByUuid]);
-
-    const allKnownPlayers = useMemo(() => {
-        const set = new Set<string>();
-        onlinePlayers.forEach((n) => set.add(n));
-        userCache.forEach((u) => u.name && set.add(u.name));
-        ops.forEach((o) => o.name && set.add(o.name));
-        whitelist.forEach((w) => w.name && set.add(w.name));
-        return Array.from(set).sort((a, b) => a.localeCompare(b));
-    }, [onlinePlayers, userCache, ops, whitelist]);
-
-    const activeTarget = (selectedPlayer || manualName).trim();
-
-    const inspectPlayerData = useCallback(
-        async (targetUuidOrName: string) => {
-            const clean = targetUuidOrName.trim();
-            if (!clean) return;
-            const resolvedUuid = /^[0-9a-f-]{32,36}$/i.test(clean)
-                ? clean
-                : uuidByName.get(clean.toLowerCase()) || '';
-
-            if (!resolvedUuid) {
-                setNbtError(`No playerdata UUID found for "${clean}" yet (pick a UUID from the list below or ensure the player joined once).`);
-                setNbtData(null);
-                return;
-            }
-
-            setNbtUuid(resolvedUuid);
-            setNbtLoading(true);
-            setNbtError('');
-            try {
-                const url = await getFileDownloadUrl(uuid, `/${worldName}/playerdata/${resolvedUuid}.dat`);
-                const res = await fetch(url);
-                if (!res.ok) throw new Error(`HTTP ${res.status} reading playerdata file.`);
-                const buf = await res.arrayBuffer();
-                const parsed = await parsePlayerDat(buf);
-                setNbtData(parsed);
-            } catch (err) {
-                setNbtData(null);
-                setNbtError(
-                    `Could not parse /${worldName}/playerdata/${resolvedUuid}.dat: ${httpErrorToHuman(err)}`
-                );
-            } finally {
-                setNbtLoading(false);
-            }
-        },
-        [uuid, worldName, uuidByName]
+    const selectedPlayer = useMemo(
+        () =>
+            mergedPlayers.find((p) => (p.uuid ? p.uuid === selectedKey : `name:${p.name}` === selectedKey)) ||
+            filteredPlayers[0] ||
+            null,
+        [mergedPlayers, filteredPlayers, selectedKey]
     );
 
-    const resolveUuidFallback = async (playerName: string): Promise<string> => {
-        const cached = uuidByName.get(playerName.toLowerCase());
-        if (cached) return cached;
-        try {
-            const res = await fetch(`https://playerdb.co/api/player/minecraft/${encodeURIComponent(playerName)}`);
-            if (res.ok) {
-                const json = await res.json();
-                const id = json?.data?.player?.id;
-                if (typeof id === 'string' && id.length >= 32) return id;
-            }
-        } catch {
-            // fallback below for offline/cracked servers
-        }
-        return '00000000-0000-0000-0000-000000000000';
-    };
-
-    const addWhitelistEntry = async (e: React.FormEvent) => {
-        e.preventDefault();
-        const name = newName.trim();
-        if (!name) return;
-        if (isOnline && canConsole && allowCommands) {
-            const ok = await sendCommand(`whitelist add ${name}`, `Added ${name} to whitelist.`);
-            if (ok) {
-                setNewName('');
-                setTimeout(loadAllFiles, 700);
+    const loadPlayerNbt = useCallback(
+        async (playerUuid: string) => {
+            if (!allowInventoryView || !playerUuid) {
+                setDetails(null);
                 return;
             }
-        }
-        const playerUuid = await resolveUuidFallback(name);
-        const next = [...whitelist.filter((w) => w.name.toLowerCase() !== name.toLowerCase()), { uuid: playerUuid, name }];
-        try {
-            await saveFileContents(uuid, '/whitelist.json', JSON.stringify(next, null, 2));
-            setWhitelist(next);
-            setNewName('');
-            onBanner({ kind: 'ok', text: `Saved ${name} to /whitelist.json.` });
-        } catch (err) {
-            onBanner({ kind: 'err', text: httpErrorToHuman(err) });
-        }
-    };
-
-    const removeWhitelistEntry = async (entry: WhitelistEntry) => {
-        if (isOnline && canConsole && allowCommands) {
-            await sendCommand(`whitelist remove ${entry.name}`);
-        }
-        const next = whitelist.filter((w) => w.name.toLowerCase() !== entry.name.toLowerCase());
-        try {
-            await saveFileContents(uuid, '/whitelist.json', JSON.stringify(next, null, 2));
-            setWhitelist(next);
-            onBanner({ kind: 'ok', text: `Removed ${entry.name} from whitelist.` });
-        } catch (err) {
-            onBanner({ kind: 'err', text: httpErrorToHuman(err) });
-        }
-    };
-
-    const addOpEntry = async (e: React.FormEvent) => {
-        e.preventDefault();
-        const name = newName.trim();
-        if (!name) return;
-        if (isOnline && canConsole && allowCommands) {
-            const ok = await sendCommand(`op ${name}`, `Granted OP to ${name}.`);
-            if (ok) {
-                setNewName('');
-                setTimeout(loadAllFiles, 700);
-                return;
+            setDetailsLoading(true);
+            try {
+                const { data } = await http.get(`/api/client/servers/${uuid}/players/${playerUuid}/nbt`, {
+                    params: { world },
+                });
+                setDetails(data);
+                if (data?.nbt?.pos) {
+                    setTpCoords({
+                        x: String(Math.round(data.nbt.pos.x)),
+                        y: String(Math.round(data.nbt.pos.y)),
+                        z: String(Math.round(data.nbt.pos.z)),
+                    });
+                }
+            } catch {
+                setDetails(null);
+            } finally {
+                setDetailsLoading(false);
             }
-        }
-        const playerUuid = await resolveUuidFallback(name);
-        const next = [
-            ...ops.filter((o) => o.name.toLowerCase() !== name.toLowerCase()),
-            { uuid: playerUuid, name, level: newOpLevel, bypassesPlayerLimit: false },
-        ];
-        try {
-            await saveFileContents(uuid, '/ops.json', JSON.stringify(next, null, 2));
-            setOps(next);
-            setNewName('');
-            onBanner({ kind: 'ok', text: `Saved ${name} to /ops.json (level ${newOpLevel}).` });
-        } catch (err) {
-            onBanner({ kind: 'err', text: httpErrorToHuman(err) });
-        }
-    };
+        },
+        [uuid, world, allowInventoryView]
+    );
 
-    const removeOpEntry = async (entry: OpEntry) => {
-        if (isOnline && canConsole && allowCommands) {
-            await sendCommand(`deop ${entry.name}`);
+    useEffect(() => {
+        if (selectedPlayer?.uuid) {
+            loadPlayerNbt(selectedPlayer.uuid);
+        } else {
+            setDetails(null);
         }
-        const next = ops.filter((o) => o.name.toLowerCase() !== entry.name.toLowerCase());
-        try {
-            await saveFileContents(uuid, '/ops.json', JSON.stringify(next, null, 2));
-            setOps(next);
-            onBanner({ kind: 'ok', text: `Removed OP from ${entry.name}.` });
-        } catch (err) {
-            onBanner({ kind: 'err', text: httpErrorToHuman(err) });
-        }
-    };
+    }, [selectedPlayer?.uuid, loadPlayerNbt]);
 
-    const addBanEntry = async (e: React.FormEvent) => {
-        e.preventDefault();
-        const name = newName.trim();
-        if (!name) return;
-        const reason = newBanReason.trim() || 'Banned by an operator.';
-        if (isOnline && canConsole && allowCommands) {
-            const ok = await sendCommand(`ban ${name} ${reason}`, `Banned ${name}.`);
-            if (ok) {
-                setNewName('');
-                setTimeout(loadAllFiles, 700);
-                return;
+    const runCommand = async (command: string, okText: string) => {
+        if (!isRunning) {
+            onBanner({ kind: 'err', text: 'Server must be online to run live player commands.' });
+            return;
+        }
+        setActionBusy(true);
+        onBanner(null);
+        try {
+            if (connected && instance) {
+                instance.send('send command', command);
+            } else {
+                await http.post(`/api/client/servers/${uuid}/command`, { command });
             }
-        }
-        const playerUuid = await resolveUuidFallback(name);
-        const next = [
-            ...banned.filter((b) => b.name.toLowerCase() !== name.toLowerCase()),
-            {
-                uuid: playerUuid,
-                name,
-                created: new Date().toISOString().replace('T', ' ').slice(0, 19) + ' +0000',
-                source: 'ThunderCloud Panel',
-                expires: 'forever',
-                reason,
-            },
-        ];
-        try {
-            await saveFileContents(uuid, '/banned-players.json', JSON.stringify(next, null, 2));
-            setBanned(next);
-            setNewName('');
-            onBanner({ kind: 'ok', text: `Saved ban for ${name}.` });
+            onBanner({ kind: 'ok', text: okText });
         } catch (err) {
             onBanner({ kind: 'err', text: httpErrorToHuman(err) });
+        } finally {
+            setActionBusy(false);
         }
     };
 
-    const pardonPlayer = async (entry: BanEntry) => {
-        if (isOnline && canConsole && allowCommands) {
-            await sendCommand(`pardon ${entry.name}`);
-        }
-        const next = banned.filter((b) => b.name.toLowerCase() !== entry.name.toLowerCase());
+    const updateList = async (
+        list: 'whitelist' | 'ops' | 'banned-players' | 'banned-ips',
+        action: 'add' | 'remove',
+        target: string,
+        reason?: string,
+        playerUuid?: string
+    ) => {
+        const clean = target.trim();
+        if (!clean) return;
+        setActionBusy(true);
+        onBanner(null);
         try {
-            await saveFileContents(uuid, '/banned-players.json', JSON.stringify(next, null, 2));
-            setBanned(next);
-            onBanner({ kind: 'ok', text: `Unbanned ${entry.name}.` });
+            await http.post(`/api/client/servers/${uuid}/players/lists`, {
+                list,
+                action,
+                target: clean,
+                reason: reason?.trim() || undefined,
+                uuid: playerUuid || undefined,
+            });
+            onBanner({ kind: 'ok', text: `Updated ${list}.json (${action}: ${clean}).` });
+            await fetchOverview();
         } catch (err) {
             onBanner({ kind: 'err', text: httpErrorToHuman(err) });
+        } finally {
+            setActionBusy(false);
         }
     };
 
-    const addBanIpEntry = async (e: React.FormEvent) => {
-        e.preventDefault();
-        const ipVal = newBanIp.trim();
-        if (!ipVal) return;
-        const reason = newBanReason.trim() || 'Banned by an operator.';
-        if (isOnline && canConsole && allowCommands) {
-            const ok = await sendCommand(`ban-ip ${ipVal} ${reason}`, `Banned IP ${ipVal}.`);
-            if (ok) {
-                setNewBanIp('');
-                setTimeout(loadAllFiles, 700);
-                return;
-            }
-        }
-        const next = [
-            ...bannedIps.filter((b) => b.ip !== ipVal),
-            {
-                ip: ipVal,
-                created: new Date().toISOString().replace('T', ' ').slice(0, 19) + ' +0000',
-                source: 'ThunderCloud Panel',
-                expires: 'forever',
-                reason,
-            },
-        ];
-        try {
-            await saveFileContents(uuid, '/banned-ips.json', JSON.stringify(next, null, 2));
-            setBannedIps(next);
-            setNewBanIp('');
-            onBanner({ kind: 'ok', text: `Saved IP ban for ${ipVal}.` });
-        } catch (err) {
-            onBanner({ kind: 'err', text: httpErrorToHuman(err) });
-        }
-    };
-
-    const pardonIp = async (entry: BanIpEntry) => {
-        if (isOnline && canConsole && allowCommands) {
-            await sendCommand(`pardon-ip ${entry.ip}`);
-        }
-        const next = bannedIps.filter((b) => b.ip !== entry.ip);
-        try {
-            await saveFileContents(uuid, '/banned-ips.json', JSON.stringify(next, null, 2));
-            setBannedIps(next);
-            onBanner({ kind: 'ok', text: `Unbanned IP ${entry.ip}.` });
-        } catch (err) {
-            onBanner({ kind: 'err', text: httpErrorToHuman(err) });
-        }
-    };
-
-    const q = search.trim().toLowerCase();
+    const nbt = details?.nbt;
+    const isSelOnline = selectedPlayer ? onlineSet.has(selectedPlayer.name.toLowerCase()) : false;
 
     return (
         <div style={{ display: 'grid', gap: '16px' }}>
-            {/* Top summary & sub-tabs */}
-            <div className={'hp-card'} style={{ padding: '16px 18px', display: 'grid', gap: '14px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            {/* Top Toolbar & Stats */}
+            <div className={'hp-card'} style={{ padding: '16px 18px', display: 'grid', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                         <span className={'hp-icon-box hp-icon-box--sm'}>
-                            <UsersOutlineIcon size={15} />
+                            <UsersOutlineIcon size={16} />
                         </span>
                         <div>
-                            <div style={{ fontSize: '16px', fontWeight: 700, color: '#fff' }}>Player Manager</div>
-                            <div style={{ fontSize: '12.5px', color: '#a1a1aa' }}>
-                                Live actions, whitelist, OP, bans, and NBT inventory/health inspector
-                                {onlineCap !== null ? ` • ${onlinePlayers.length}/${onlineCap} online` : ''}
+                            <div style={{ fontSize: '16px', fontWeight: 700, color: '#fff' }}>
+                                Minecraft Player Manager
+                                <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--hp-primary)', marginLeft: '10px' }}>
+                                    {onlineNames.length}
+                                    {maxOnline ? ` / ${maxOnline}` : ''} Online &middot; {mergedPlayers.length} Known
+                                </span>
+                            </div>
+                            <div style={{ fontSize: '12px', color: '#a1a1aa' }}>
+                                World: <code>{world}</code> &middot; Manage OPs, Whitelist, Bans, Gamemode, Health, Food &amp; Inventory
                             </div>
                         </div>
                     </div>
 
                     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        {isOnline && canConsole && allowCommands && (
-                            <button
-                                type={'button'}
-                                className={'hp-btn-primary'}
-                                disabled={busyCmd}
-                                onClick={() => sendCommand('list', 'Sent "list" to console — player list updates when server responds.')}
-                            >
-                                Refresh Online
-                            </button>
-                        )}
-                        <button type={'button'} className={'hp-btn-dark'} disabled={loading} onClick={loadAllFiles}>
-                            {loading ? 'Loading...' : 'Reload Files'}
+                        <button
+                            type={'button'}
+                            className={'hp-btn-dark'}
+                            disabled={!isRunning || !connected}
+                            onClick={requestOnlineList}
+                            title={'Run list command to refresh online players'}
+                        >
+                            <PlayOutlineIcon size={13} />
+                            Scan Online (list)
+                        </button>
+                        <button type={'button'} className={'hp-btn-primary'} disabled={loading} onClick={fetchOverview}>
+                            <RotateCwOutlineIcon size={13} />
+                            {loading ? 'Loading...' : 'Refresh Data'}
                         </button>
                     </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap', alignItems: 'center' }}>
-                    {(
-                        [
-                            ['online', `Players & Actions (${allKnownPlayers.length})`],
-                            ['whitelist', `Whitelist (${whitelist.length})`],
-                            ['ops', `Operators (${ops.length})`],
-                            ['banned', `Banned (${banned.length})`],
-                            ['banned-ips', `Banned IPs (${bannedIps.length})`],
-                            ['data', `Inventory & NBT (${datUuids.length})`],
-                        ] as [SubTab, string][]
-                    ).map(([id, label]) => (
-                        <button
-                            key={id}
-                            type={'button'}
-                            className={subTab === id ? 'hp-btn-primary' : 'hp-btn-dark'}
-                            style={{ padding: '7px 13px', fontSize: '12.5px' }}
-                            onClick={() => setSubTab(id)}
-                        >
-                            {label}
-                        </button>
-                    ))}
+                {/* Filter Sub-Tabs & Search */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        {(
+                            [
+                                ['all', `All (${mergedPlayers.length})`],
+                                ['online', `Online (${onlineNames.length})`],
+                                ['ops', `OPs (${mergedPlayers.filter((p) => p.isOp).length})`],
+                                ['whitelist', `Whitelist (${mergedPlayers.filter((p) => p.isWhitelisted).length})`],
+                                ['banned', `Banned (${mergedPlayers.filter((p) => p.isBanned).length})`],
+                                ['banned-ips', `IP Bans (${bannedIps.length})`],
+                            ] as [PlayerSubTab, string][]
+                        ).map(([id, label]) => (
+                            <button
+                                key={id}
+                                type={'button'}
+                                onClick={() => setSubTab(id)}
+                                className={subTab === id ? 'hp-btn-primary' : 'hp-btn-dark'}
+                                style={{ padding: '6px 12px', fontSize: '12.5px' }}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div style={{ position: 'relative', width: 'min(260px, 100%)' }}>
+                        <SearchOutlineIcon
+                            size={14}
+                            style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#71717a' }}
+                        />
+                        <input
+                            type={'text'}
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder={'Search username or UUID...'}
+                            style={{ width: '100%', height: '36px', padding: '0 12px 0 32px', fontSize: '13px' }}
+                        />
+                    </div>
                 </div>
+
+                {/* Quick Add to List Bar */}
+                {allowModeration && (subTab === 'ops' || subTab === 'whitelist' || subTab === 'banned' || subTab === 'banned-ips') && (
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            const targetList =
+                                subTab === 'banned' ? 'banned-players' : (subTab as 'ops' | 'whitelist' | 'banned-ips');
+                            updateList(targetList, 'add', quickTarget, quickReason).then(() => {
+                                setQuickTarget('');
+                                setQuickReason('');
+                            });
+                        }}
+                        style={{
+                            display: 'flex',
+                            gap: '8px',
+                            flexWrap: 'wrap',
+                            padding: '10px 12px',
+                            borderRadius: '10px',
+                            backgroundColor: 'rgba(12,10,9,0.72)',
+                            border: '1px solid rgba(255,255,255,0.07)',
+                        }}
+                    >
+                        <input
+                            type={'text'}
+                            required
+                            value={quickTarget}
+                            onChange={(e) => setQuickTarget(e.target.value)}
+                            placeholder={subTab === 'banned-ips' ? 'Enter IP address (e.g. 1.2.3.4)' : 'Enter Minecraft username...'}
+                            style={{ height: '36px', padding: '0 12px', fontSize: '13px', flex: '1 1 200px' }}
+                        />
+                        {(subTab === 'banned' || subTab === 'banned-ips') && (
+                            <input
+                                type={'text'}
+                                value={quickReason}
+                                onChange={(e) => setQuickReason(e.target.value)}
+                                placeholder={'Reason (optional)'}
+                                style={{ height: '36px', padding: '0 12px', fontSize: '13px', flex: '1 1 180px' }}
+                            />
+                        )}
+                        <button type={'submit'} className={'hp-btn-primary'} disabled={actionBusy} style={{ height: '36px', padding: '0 16px' }}>
+                            Add to {subTab === 'ops' ? 'OPs' : subTab === 'banned-ips' ? 'IP Bans' : subTab}
+                        </button>
+                    </form>
+                )}
             </div>
 
-            {/* ONLINE / KNOWN PLAYERS & QUICK ACTIONS */}
-            {subTab === 'online' && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '16px' }}>
-                    {/* Left: Player Picker */}
-                    <div className={'hp-card'} style={{ padding: '18px', display: 'grid', gap: '12px', alignContent: 'start' }}>
-                        <div style={{ position: 'relative' }}>
-                            <SearchOutlineIcon
-                                size={14}
-                                style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#71717a' }}
-                            />
-                            <input
-                                type={'text'}
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder={'Filter known players...'}
-                                style={{ width: '100%', height: '38px', padding: '0 12px 0 34px', fontSize: '13px' }}
-                            />
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                            <input
-                                type={'text'}
-                                value={manualName}
-                                onChange={(e) => {
-                                    setManualName(e.target.value);
-                                    setSelectedPlayer('');
-                                }}
-                                placeholder={'Or type any username...'}
-                                style={{ flex: 1, height: '38px', padding: '0 12px', fontSize: '13px' }}
-                            />
-                        </div>
-
-                        <div style={{ display: 'grid', gap: '7px', maxHeight: '360px', overflowY: 'auto' }}>
-                            {allKnownPlayers.filter((n) => !q || n.toLowerCase().includes(q)).length === 0 ? (
-                                <div style={{ fontSize: '13px', color: '#a1a1aa', padding: '16px', textAlign: 'center' }}>
-                                    No saved players found yet. Type a username above or click <strong>Refresh Online</strong> while running.
+            {subTab === 'banned-ips' ? (
+                <div className={'hp-card'} style={{ padding: '18px' }}>
+                    {bannedIps.length === 0 ? (
+                        <div style={{ textAlign: 'center', padding: '24px', color: '#a1a1aa', fontSize: '13.5px' }}>No banned IP addresses.</div>
+                    ) : (
+                        <div style={{ display: 'grid', gap: '8px' }}>
+                            {bannedIps.map((row) => (
+                                <div
+                                    key={row.ip}
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: '12px',
+                                        padding: '10px 14px',
+                                        borderRadius: '10px',
+                                        backgroundColor: 'rgba(12,10,9,0.78)',
+                                        border: '1px solid rgba(255,255,255,0.07)',
+                                    }}
+                                >
+                                    <div>
+                                        <div style={{ fontSize: '14px', fontWeight: 700, color: '#fff', fontFamily: 'monospace' }}>{row.ip}</div>
+                                        <div style={{ fontSize: '12px', color: '#a1a1aa' }}>{row.reason || 'Banned IP'}</div>
+                                    </div>
+                                    {allowModeration && (
+                                        <button
+                                            type={'button'}
+                                            className={'hp-btn-dark'}
+                                            disabled={actionBusy}
+                                            onClick={() => updateList('banned-ips', 'remove', row.ip)}
+                                        >
+                                            Pardon IP
+                                        </button>
+                                    )}
                                 </div>
-                            ) : (
-                                allKnownPlayers
-                                    .filter((n) => !q || n.toLowerCase().includes(q))
-                                    .map((name) => {
-                                        const isOn = onlinePlayers.some((p) => p.toLowerCase() === name.toLowerCase());
-                                        const isOp = ops.some((o) => o.name.toLowerCase() === name.toLowerCase());
-                                        const active = activeTarget.toLowerCase() === name.toLowerCase();
-                                        return (
-                                            <button
-                                                key={name}
-                                                type={'button'}
-                                                onClick={() => {
-                                                    setSelectedPlayer(name);
-                                                    setManualName('');
-                                                }}
-                                                style={{
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'space-between',
-                                                    gap: '10px',
-                                                    padding: '9px 12px',
-                                                    borderRadius: '10px',
-                                                    border: active
-                                                        ? '1px solid rgba(var(--hp-primary-rgb), 0.78)'
-                                                        : '1px solid rgba(255,255,255,0.07)',
-                                                    background: active
-                                                        ? 'rgba(var(--hp-primary-rgb), 0.14)'
-                                                        : 'rgba(12,10,9,0.75)',
-                                                    cursor: 'pointer',
-                                                    textAlign: 'left',
-                                                }}
-                                            >
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                                                    <PlayerAvatar name={name} showAvatars={showAvatars} size={32} />
-                                                    <div style={{ minWidth: 0 }}>
-                                                        <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                                            {name}
-                                                        </div>
-                                                        <div style={{ fontSize: '11.5px', color: '#a1a1aa' }}>
-                                                            {isOn ? 'Online' : 'Offline / Cached'}
-                                                            {isOp ? ' • OP' : ''}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <span className={isOn ? 'hp-dot-online' : 'hp-dot-offline'} />
-                                            </button>
-                                        );
-                                    })
-                            )}
+                            ))}
                         </div>
-                    </div>
-
-                    {/* Right: Actions Panel */}
-                    <div className={'hp-card'} style={{ padding: '18px', display: 'grid', gap: '14px', alignContent: 'start' }}>
-                        {!activeTarget ? (
-                            <div style={{ padding: '32px 16px', textAlign: 'center', color: '#a1a1aa', fontSize: '13.5px' }}>
-                                Select a player or enter a username to edit gamemode, health, inventory, OP, whitelist, or moderation.
+                    )}
+                </div>
+            ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 340px) minmax(0, 1fr)', gap: '16px', alignItems: 'start' }}>
+                    {/* Left: Player Directory */}
+                    <div className={'hp-card'} style={{ padding: '14px', display: 'grid', gap: '8px', maxHeight: '640px', overflowY: 'auto' }}>
+                        {filteredPlayers.length === 0 ? (
+                            <div style={{ padding: '24px 12px', textAlign: 'center', color: '#a1a1aa', fontSize: '13px' }}>
+                                {loading ? 'Scanning server players...' : 'No players matched yet.'}
                             </div>
                         ) : (
-                            <>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                        <PlayerAvatar name={activeTarget} showAvatars={showAvatars} size={42} />
-                                        <div>
-                                            <div style={{ fontSize: '17px', fontWeight: 700, color: '#fff' }}>{activeTarget}</div>
-                                            <div style={{ fontSize: '12px', color: isOnline ? '#4ade80' : '#f87171' }}>
-                                                {isOnline ? 'Server Online — commands execute live' : 'Server Offline — start server for live commands'}
-                                            </div>
-                                        </div>
-                                    </div>
+                            filteredPlayers.map((p) => {
+                                const rowKey = p.uuid || `name:${p.name}`;
+                                const isActive = selectedPlayer && (selectedPlayer.uuid ? selectedPlayer.uuid === p.uuid : selectedPlayer.name === p.name);
+                                const isOn = onlineSet.has(p.name.toLowerCase());
+                                return (
                                     <button
+                                        key={rowKey}
                                         type={'button'}
-                                        className={'hp-btn-dark'}
-                                        onClick={() => {
-                                            setSubTab('data');
-                                            inspectPlayerData(activeTarget);
+                                        onClick={() => setSelectedKey(rowKey)}
+                                        style={{
+                                            width: '100%',
+                                            textAlign: 'left',
+                                            padding: '10px 12px',
+                                            borderRadius: '10px',
+                                            border: isActive ? '1px solid rgba(var(--hp-primary-rgb), 0.72)' : '1px solid rgba(255,255,255,0.06)',
+                                            backgroundColor: isActive ? 'rgba(var(--hp-primary-rgb), 0.14)' : 'rgba(12,10,9,0.72)',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '10px',
+                                            cursor: 'pointer',
                                         }}
                                     >
-                                        Inspect Inventory
-                                    </button>
-                                </div>
-
-                                {/* Gamemode */}
-                                <div>
-                                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#a1a1aa', marginBottom: '7px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                                        Gamemode
-                                    </div>
-                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '7px' }}>
-                                        {(['survival', 'creative', 'adventure', 'spectator'] as const).map((gm) => (
-                                            <button
-                                                key={gm}
-                                                type={'button'}
-                                                className={'hp-btn-dark'}
-                                                disabled={!isOnline || busyCmd}
-                                                style={{ fontSize: '12px', padding: '7px 6px', textTransform: 'capitalize' }}
-                                                onClick={() => sendCommand(`gamemode ${gm} ${activeTarget}`, `Set ${activeTarget} to ${gm}.`)}
-                                            >
-                                                {gm}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                {/* Health, Food, Moderation */}
-                                <div>
-                                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#a1a1aa', marginBottom: '7px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                                        Health &amp; Quick Controls
-                                    </div>
-                                    <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
-                                        <button
-                                            type={'button'}
-                                            className={'hp-btn-dark'}
-                                            disabled={!isOnline || busyCmd}
-                                            onClick={() => sendCommand(`effect give ${activeTarget} minecraft:instant_health 1 10 true`, `Healed ${activeTarget}.`)}
-                                        >
-                                            Heal
-                                        </button>
-                                        <button
-                                            type={'button'}
-                                            className={'hp-btn-dark'}
-                                            disabled={!isOnline || busyCmd}
-                                            onClick={() => sendCommand(`effect give ${activeTarget} minecraft:saturation 1 10 true`, `Fed ${activeTarget}.`)}
-                                        >
-                                            Feed
-                                        </button>
-                                        <button
-                                            type={'button'}
-                                            className={'hp-btn-dark'}
-                                            disabled={!isOnline || busyCmd}
-                                            onClick={() => sendCommand(`op ${activeTarget}`, `OP'd ${activeTarget}.`).then(() => setTimeout(loadAllFiles, 600))}
-                                        >
-                                            <ShieldOutlineIcon size={13} /> OP
-                                        </button>
-                                        <button
-                                            type={'button'}
-                                            className={'hp-btn-dark'}
-                                            disabled={!isOnline || busyCmd}
-                                            onClick={() => sendCommand(`deop ${activeTarget}`, `De-OP'd ${activeTarget}.`).then(() => setTimeout(loadAllFiles, 600))}
-                                        >
-                                            De-OP
-                                        </button>
-                                        <button
-                                            type={'button'}
-                                            className={'hp-btn-dark'}
-                                            disabled={!isOnline || busyCmd}
-                                            onClick={() => sendCommand(`whitelist add ${activeTarget}`, `Whitelisted ${activeTarget}.`).then(() => setTimeout(loadAllFiles, 600))}
-                                        >
-                                            + Whitelist
-                                        </button>
-                                        <button
-                                            type={'button'}
-                                            className={'hp-btn-danger'}
-                                            disabled={!isOnline || busyCmd}
-                                            onClick={() => sendCommand(`clear ${activeTarget}`, `Cleared inventory for ${activeTarget}.`)}
-                                        >
-                                            Clear Inv
-                                        </button>
-                                        <button
-                                            type={'button'}
-                                            className={'hp-btn-danger'}
-                                            disabled={!isOnline || busyCmd}
-                                            onClick={() => sendCommand(`kill ${activeTarget}`, `Killed ${activeTarget}.`)}
-                                        >
-                                            Kill
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Kick / Ban */}
-                                <div style={{ display: 'grid', gap: '8px' }}>
-                                    <input
-                                        type={'text'}
-                                        value={reasonInput}
-                                        onChange={(e) => setReasonInput(e.target.value)}
-                                        placeholder={'Reason (optional for kick / ban)...'}
-                                        style={{ width: '100%', height: '38px', padding: '0 12px', fontSize: '13px' }}
-                                    />
-                                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                                        <button
-                                            type={'button'}
-                                            className={'hp-btn-dark'}
-                                            disabled={!isOnline || busyCmd}
-                                            onClick={() =>
-                                                sendCommand(
-                                                    `kick ${activeTarget}${reasonInput.trim() ? ` ${reasonInput.trim()}` : ''}`,
-                                                    `Kicked ${activeTarget}.`
-                                                )
-                                            }
-                                        >
-                                            Kick
-                                        </button>
-                                        <button
-                                            type={'button'}
-                                            className={'hp-btn-danger'}
-                                            disabled={!isOnline || busyCmd}
-                                            onClick={() =>
-                                                sendCommand(
-                                                    `ban ${activeTarget}${reasonInput.trim() ? ` ${reasonInput.trim()}` : ''}`,
-                                                    `Banned ${activeTarget}.`
-                                                ).then(() => setTimeout(loadAllFiles, 600))
-                                            }
-                                        >
-                                            Ban
-                                        </button>
-                                        <button
-                                            type={'button'}
-                                            className={'hp-btn-dark'}
-                                            disabled={!isOnline || busyCmd}
-                                            onClick={() =>
-                                                sendCommand(`pardon ${activeTarget}`, `Unbanned ${activeTarget}.`).then(() =>
-                                                    setTimeout(loadAllFiles, 600)
-                                                )
-                                            }
-                                        >
-                                            Pardon
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Give Item & XP */}
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 84px auto', gap: '8px' }}>
-                                    <input
-                                        type={'text'}
-                                        value={giveItem}
-                                        onChange={(e) => setGiveItem(e.target.value)}
-                                        placeholder={'minecraft:diamond'}
-                                        style={{ height: '38px', padding: '0 12px', fontSize: '13px' }}
-                                    />
-                                    <input
-                                        type={'number'}
-                                        min={1}
-                                        max={2304}
-                                        value={giveCount}
-                                        onChange={(e) => setGiveCount(Number(e.target.value) || 1)}
-                                        style={{ height: '38px', padding: '0 10px', fontSize: '13px' }}
-                                    />
-                                    <button
-                                        type={'button'}
-                                        className={'hp-btn-primary'}
-                                        disabled={!isOnline || busyCmd}
-                                        onClick={() =>
-                                            sendCommand(
-                                                `give ${activeTarget} ${giveItem.trim()} ${Math.max(1, giveCount)}`,
-                                                `Gave ${giveCount}x ${giveItem.trim()} to ${activeTarget}.`
-                                            )
-                                        }
-                                    >
-                                        Give
-                                    </button>
-                                </div>
-
-                                {/* Teleport / XP / Message */}
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '8px' }}>
-                                    <input
-                                        type={'text'}
-                                        value={tpTarget}
-                                        onChange={(e) => setTpTarget(e.target.value)}
-                                        placeholder={'Teleport target (player or X Y Z)'}
-                                        style={{ height: '38px', padding: '0 12px', fontSize: '13px' }}
-                                    />
-                                    <button
-                                        type={'button'}
-                                        className={'hp-btn-dark'}
-                                        disabled={!isOnline || busyCmd || !tpTarget.trim()}
-                                        onClick={() => sendCommand(`tp ${activeTarget} ${tpTarget.trim()}`, `Teleported ${activeTarget}.`)}
-                                    >
-                                        TP
-                                    </button>
-                                </div>
-
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 84px auto', gap: '8px' }}>
-                                    <input
-                                        type={'text'}
-                                        value={msgText}
-                                        onChange={(e) => setMsgText(e.target.value)}
-                                        placeholder={'Private message (/msg)...'}
-                                        style={{ height: '38px', padding: '0 12px', fontSize: '13px' }}
-                                    />
-                                    <input
-                                        type={'number'}
-                                        value={xpAmount}
-                                        onChange={(e) => setXpAmount(Number(e.target.value) || 0)}
-                                        title={'XP levels to add'}
-                                        style={{ height: '38px', padding: '0 10px', fontSize: '13px' }}
-                                    />
-                                    <div style={{ display: 'flex', gap: '6px' }}>
-                                        <button
-                                            type={'button'}
-                                            className={'hp-btn-dark'}
-                                            disabled={!isOnline || busyCmd || !msgText.trim()}
-                                            onClick={() =>
-                                                sendCommand(`msg ${activeTarget} ${msgText.trim()}`, `Sent message to ${activeTarget}.`).then(
-                                                    (ok) => ok && setMsgText('')
-                                                )
-                                            }
-                                        >
-                                            Msg
-                                        </button>
-                                        <button
-                                            type={'button'}
-                                            className={'hp-btn-dark'}
-                                            disabled={!isOnline || busyCmd}
-                                            onClick={() => sendCommand(`xp add ${activeTarget} ${xpAmount} levels`, `Updated XP for ${activeTarget}.`)}
-                                        >
-                                            +XP
-                                        </button>
-                                    </div>
-                                </div>
-                            </>
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {/* WHITELIST */}
-            {subTab === 'whitelist' && (
-                <div className={'hp-card'} style={{ padding: '18px', display: 'grid', gap: '14px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-                        <form onSubmit={addWhitelistEntry} style={{ display: 'flex', gap: '8px', flex: '1 1 280px' }}>
-                            <input
-                                type={'text'}
-                                value={newName}
-                                onChange={(e) => setNewName(e.target.value)}
-                                placeholder={'Username to whitelist...'}
-                                style={{ flex: 1, height: '40px', padding: '0 12px', fontSize: '13.5px' }}
-                            />
-                            <button type={'submit'} className={'hp-btn-primary'}>Add</button>
-                        </form>
-                        {isOnline && (
-                            <div style={{ display: 'flex', gap: '7px' }}>
-                                <button type={'button'} className={'hp-btn-dark'} onClick={() => sendCommand('whitelist on', 'Whitelist turned ON.')}>Whitelist On</button>
-                                <button type={'button'} className={'hp-btn-dark'} onClick={() => sendCommand('whitelist off', 'Whitelist turned OFF.')}>Whitelist Off</button>
-                                <button type={'button'} className={'hp-btn-dark'} onClick={() => sendCommand('whitelist reload', 'Whitelist reloaded.')}>Reload</button>
-                            </div>
-                        )}
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '10px' }}>
-                        {whitelist.length === 0 ? (
-                            <div style={{ color: '#a1a1aa', fontSize: '13.5px' }}>Whitelist is currently empty.</div>
-                        ) : (
-                            whitelist.map((entry) => (
-                                <div key={`${entry.uuid}-${entry.name}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '10px 12px', borderRadius: '10px', background: 'rgba(12,10,9,0.78)', border: '1px solid rgba(255,255,255,0.07)' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
-                                        <PlayerAvatar name={entry.name} showAvatars={showAvatars} size={30} />
-                                        <div style={{ minWidth: 0 }}>
-                                            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.name}</div>
-                                            <div style={{ fontSize: '10.5px', color: '#71717a', fontFamily: 'monospace' }}>{entry.uuid.slice(0, 8)}...</div>
-                                        </div>
-                                    </div>
-                                    <button type={'button'} className={'hp-btn-danger'} style={{ padding: '6px 9px' }} onClick={() => removeWhitelistEntry(entry)}>
-                                        <TrashOutlineIcon size={13} />
-                                    </button>
-                                </div>
-                            ))
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {/* OPERATORS */}
-            {subTab === 'ops' && (
-                <div className={'hp-card'} style={{ padding: '18px', display: 'grid', gap: '14px' }}>
-                    <form onSubmit={addOpEntry} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        <input
-                            type={'text'}
-                            value={newName}
-                            onChange={(e) => setNewName(e.target.value)}
-                            placeholder={'Username to grant OP...'}
-                            style={{ flex: '1 1 220px', height: '40px', padding: '0 12px', fontSize: '13.5px' }}
-                        />
-                        <select value={newOpLevel} onChange={(e) => setNewOpLevel(Number(e.target.value))} style={{ height: '40px', padding: '0 12px', fontSize: '13px' }}>
-                            <option value={1}>Level 1 (Bypass Spawn)</option>
-                            <option value={2}>Level 2 (Commands)</option>
-                            <option value={3}>Level 3 (Moderation)</option>
-                            <option value={4}>Level 4 (Full Admin)</option>
-                        </select>
-                        <button type={'submit'} className={'hp-btn-primary'}>Add OP</button>
-                    </form>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '10px' }}>
-                        {ops.length === 0 ? (
-                            <div style={{ color: '#a1a1aa', fontSize: '13.5px' }}>No operators listed in /ops.json.</div>
-                        ) : (
-                            ops.map((entry) => (
-                                <div key={`${entry.uuid}-${entry.name}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '10px 12px', borderRadius: '10px', background: 'rgba(12,10,9,0.78)', border: '1px solid rgba(255,255,255,0.07)' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
-                                        <PlayerAvatar name={entry.name} showAvatars={showAvatars} size={30} />
-                                        <div style={{ minWidth: 0 }}>
-                                            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#fff' }}>{entry.name}</div>
-                                            <div style={{ fontSize: '11.5px', color: 'var(--hp-primary)' }}>OP Level {entry.level}</div>
-                                        </div>
-                                    </div>
-                                    <button type={'button'} className={'hp-btn-danger'} style={{ padding: '6px 9px' }} onClick={() => removeOpEntry(entry)}>
-                                        <TrashOutlineIcon size={13} />
-                                    </button>
-                                </div>
-                            ))
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {/* BANNED PLAYERS */}
-            {subTab === 'banned' && (
-                <div className={'hp-card'} style={{ padding: '18px', display: 'grid', gap: '14px' }}>
-                    <form onSubmit={addBanEntry} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        <input
-                            type={'text'}
-                            value={newName}
-                            onChange={(e) => setNewName(e.target.value)}
-                            placeholder={'Username to ban...'}
-                            style={{ flex: '1 1 180px', height: '40px', padding: '0 12px', fontSize: '13.5px' }}
-                        />
-                        <input
-                            type={'text'}
-                            value={newBanReason}
-                            onChange={(e) => setNewBanReason(e.target.value)}
-                            placeholder={'Ban reason...'}
-                            style={{ flex: '2 1 240px', height: '40px', padding: '0 12px', fontSize: '13.5px' }}
-                        />
-                        <button type={'submit'} className={'hp-btn-danger'}>Ban Player</button>
-                    </form>
-                    <div style={{ display: 'grid', gap: '8px' }}>
-                        {banned.length === 0 ? (
-                            <div style={{ color: '#a1a1aa', fontSize: '13.5px' }}>No banned players.</div>
-                        ) : (
-                            banned.map((entry) => (
-                                <div key={`${entry.uuid}-${entry.name}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '11px 14px', borderRadius: '10px', background: 'rgba(12,10,9,0.78)', border: '1px solid rgba(255,255,255,0.07)', flexWrap: 'wrap' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                        <PlayerAvatar name={entry.name} showAvatars={showAvatars} size={32} />
-                                        <div>
-                                            <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#fff' }}>{entry.name}</div>
-                                            <div style={{ fontSize: '12px', color: '#a1a1aa' }}>{entry.reason || 'No reason'} • {entry.expires}</div>
-                                        </div>
-                                    </div>
-                                    <button type={'button'} className={'hp-btn-dark'} onClick={() => pardonPlayer(entry)}>Unban</button>
-                                </div>
-                            ))
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {/* BANNED IPS */}
-            {subTab === 'banned-ips' && (
-                <div className={'hp-card'} style={{ padding: '18px', display: 'grid', gap: '14px' }}>
-                    <form onSubmit={addBanIpEntry} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        <input
-                            type={'text'}
-                            value={newBanIp}
-                            onChange={(e) => setNewBanIp(e.target.value)}
-                            placeholder={'IP address (e.g. 1.2.3.4)'}
-                            style={{ flex: '1 1 180px', height: '40px', padding: '0 12px', fontSize: '13.5px', fontFamily: 'monospace' }}
-                        />
-                        <input
-                            type={'text'}
-                            value={newBanReason}
-                            onChange={(e) => setNewBanReason(e.target.value)}
-                            placeholder={'Ban reason...'}
-                            style={{ flex: '2 1 240px', height: '40px', padding: '0 12px', fontSize: '13.5px' }}
-                        />
-                        <button type={'submit'} className={'hp-btn-danger'}>Ban IP</button>
-                    </form>
-                    <div style={{ display: 'grid', gap: '8px' }}>
-                        {bannedIps.length === 0 ? (
-                            <div style={{ color: '#a1a1aa', fontSize: '13.5px' }}>No banned IP addresses.</div>
-                        ) : (
-                            bannedIps.map((entry) => (
-                                <div key={entry.ip} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '11px 14px', borderRadius: '10px', background: 'rgba(12,10,9,0.78)', border: '1px solid rgba(255,255,255,0.07)', flexWrap: 'wrap' }}>
-                                    <div>
-                                        <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#fff', fontFamily: 'monospace' }}>{entry.ip}</div>
-                                        <div style={{ fontSize: '12px', color: '#a1a1aa' }}>{entry.reason || 'No reason'} • {entry.expires}</div>
-                                    </div>
-                                    <button type={'button'} className={'hp-btn-dark'} onClick={() => pardonIp(entry)}>Unban IP</button>
-                                </div>
-                            ))
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {/* INVENTORY & NBT INSPECTOR */}
-            {subTab === 'data' && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '16px' }}>
-                    <div className={'hp-card'} style={{ padding: '18px', display: 'grid', gap: '10px', alignContent: 'start' }}>
-                        <div style={{ fontSize: '14px', fontWeight: 700, color: '#fff' }}>
-                            Saved Player Files (/{worldName}/playerdata)
-                        </div>
-                        <div style={{ display: 'grid', gap: '7px', maxHeight: '420px', overflowY: 'auto' }}>
-                            {datUuids.length === 0 ? (
-                                <div style={{ color: '#a1a1aa', fontSize: '13px', padding: '12px 0' }}>
-                                    No `.dat` files found in <code>/{worldName}/playerdata</code>.
-                                </div>
-                            ) : (
-                                datUuids.map((id) => {
-                                    const label = nameByUuid.get(id.toLowerCase()) || id.slice(0, 13) + '...';
-                                    const active = nbtUuid.toLowerCase() === id.toLowerCase();
-                                    return (
-                                        <button
-                                            key={id}
-                                            type={'button'}
-                                            onClick={() => inspectPlayerData(id)}
-                                            style={{
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                gap: '10px',
-                                                padding: '9px 12px',
-                                                borderRadius: '10px',
-                                                border: active ? '1px solid rgba(var(--hp-primary-rgb),0.75)' : '1px solid rgba(255,255,255,0.07)',
-                                                background: active ? 'rgba(var(--hp-primary-rgb),0.14)' : 'rgba(12,10,9,0.75)',
-                                                cursor: 'pointer',
-                                                textAlign: 'left',
-                                            }}
-                                        >
-                                            <PlayerAvatar name={label} showAvatars={showAvatars} size={30} />
-                                            <div style={{ minWidth: 0 }}>
-                                                <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</div>
-                                                <div style={{ fontSize: '10.5px', color: '#71717a', fontFamily: 'monospace' }}>{id}</div>
+                                        <PlayerAvatar name={p.name} size={36} />
+                                        <div style={{ minWidth: 0, flex: 1 }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                                <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                    {p.name}
+                                                </span>
+                                                {isOn && <span className={'hp-dot-online'} title={'Online now'} />}
+                                                {p.isOp && (
+                                                    <span className={'hp-chip'} style={{ fontSize: '9.5px', padding: '1px 6px' }}>
+                                                        OP {p.opLevel || 4}
+                                                    </span>
+                                                )}
+                                                {p.isBanned && (
+                                                    <span className={'hp-chip'} style={{ fontSize: '9.5px', padding: '1px 6px', borderColor: 'rgba(239,68,68,0.5)', color: '#fca5a5' }}>
+                                                        BANNED
+                                                    </span>
+                                                )}
                                             </div>
-                                        </button>
-                                    );
-                                })
-                            )}
-                        </div>
+                                            <div style={{ fontSize: '11px', color: '#71717a', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                {p.uuid || (isOn ? 'Online session' : 'Offline record')}
+                                            </div>
+                                        </div>
+                                    </button>
+                                );
+                            })
+                        )}
                     </div>
 
-                    <div className={'hp-card'} style={{ padding: '18px', display: 'grid', gap: '14px', alignContent: 'start' }}>
-                        {nbtLoading ? (
-                            <div style={{ color: '#a1a1aa', padding: '24px', textAlign: 'center' }}>Reading &amp; decompressing playerdata NBT...</div>
-                        ) : nbtError ? (
-                            <div style={{ color: '#fca5a5', fontSize: '13px', padding: '12px', borderRadius: '9px', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.4)' }}>
-                                {nbtError}
-                            </div>
-                        ) : !nbtData ? (
-                            <div style={{ color: '#a1a1aa', fontSize: '13.5px', padding: '24px', textAlign: 'center' }}>
-                                Pick a player `.dat` file on the left to inspect health, hunger, gamemode, XP, coordinates, and inventory.
+                    {/* Right: Selected Player Inspector & Actions */}
+                    <div className={'hp-card'} style={{ padding: '20px', display: 'grid', gap: '16px', minWidth: 0 }}>
+                        {!selectedPlayer ? (
+                            <div style={{ padding: '40px 20px', textAlign: 'center', color: '#a1a1aa' }}>
+                                <UserOutlineIcon size={28} style={{ color: 'var(--hp-primary)', marginBottom: '10px' }} />
+                                <div style={{ fontSize: '15px', fontWeight: 600, color: '#fff' }}>Select a player to inspect inventory &amp; controls</div>
+                                <div style={{ fontSize: '13px', marginTop: '4px' }}>Join a server once or add players to whitelist/OPs to inspect their data here.</div>
                             </div>
                         ) : (
                             <>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                                    <div style={{ fontSize: '16px', fontWeight: 700, color: '#fff' }}>
-                                        {nameByUuid.get(nbtUuid.toLowerCase()) || nbtUuid.slice(0, 8)}
-                                    </div>
-                                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                                        <span className={'hp-chip'}>{nbtData.gameModeLabel}</span>
-                                        <span className={'hp-chip'}>{nbtData.dimension}</span>
-                                        <span className={'hp-chip'}>XP Lv {nbtData.xpLevel}</span>
-                                    </div>
-                                </div>
-
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px' }}>
-                                    <div style={{ padding: '10px 12px', borderRadius: '10px', background: 'rgba(12,10,9,0.8)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                                        <div style={{ fontSize: '11.5px', color: '#a1a1aa', marginBottom: '4px' }}>Health</div>
-                                        <div style={{ fontSize: '15px', fontWeight: 700, color: '#f87171' }}>{nbtData.health} / 20</div>
-                                        <div className={'hp-bar-track'} style={{ marginTop: '5px' }}>
-                                            <div className={'hp-bar-fill hp-bar-fill--danger'} style={{ width: `${Math.min(100, (nbtData.health / 20) * 100)}%` }} />
+                                {/* Header */}
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                                        <PlayerAvatar name={selectedPlayer.name} size={54} />
+                                        <div style={{ minWidth: 0 }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                                <h3 style={{ margin: 0, fontSize: '19px', fontWeight: 700, color: '#fff' }}>{selectedPlayer.name}</h3>
+                                                <span className={'hp-status-pill'}>
+                                                    <span className={isSelOnline ? 'hp-dot-online' : 'hp-dot-offline'} />
+                                                    {isSelOnline ? 'ONLINE' : 'OFFLINE'}
+                                                </span>
+                                                {nbt && <span className={'hp-chip'}>{nbt.gameModeName}</span>}
+                                            </div>
+                                            <div style={{ fontSize: '12px', color: '#a1a1aa', fontFamily: 'monospace', marginTop: '3px', wordBreak: 'break-all' }}>
+                                                UUID: {selectedPlayer.uuid || 'Will resolve on action'}
+                                            </div>
                                         </div>
                                     </div>
-                                    <div style={{ padding: '10px 12px', borderRadius: '10px', background: 'rgba(12,10,9,0.8)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                                        <div style={{ fontSize: '11.5px', color: '#a1a1aa', marginBottom: '4px' }}>Hunger</div>
-                                        <div style={{ fontSize: '15px', fontWeight: 700, color: '#fbbf24' }}>{nbtData.foodLevel} / 20</div>
-                                        <div className={'hp-bar-track'} style={{ marginTop: '5px' }}>
-                                            <div className={'hp-bar-fill hp-bar-fill--warn'} style={{ width: `${Math.min(100, (nbtData.foodLevel / 20) * 100)}%` }} />
-                                        </div>
-                                    </div>
-                                </div>
 
-                                {nbtData.pos && (
-                                    <div style={{ fontSize: '12.5px', color: '#e4e4e7', padding: '8px 12px', borderRadius: '8px', background: 'rgba(12,10,9,0.72)', border: '1px solid rgba(255,255,255,0.06)', fontFamily: 'monospace' }}>
-                                        Position: X {nbtData.pos[0]} &nbsp; Y {nbtData.pos[1]} &nbsp; Z {nbtData.pos[2]}
-                                    </div>
-                                )}
-
-                                <div>
-                                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#a1a1aa', marginBottom: '7px', textTransform: 'uppercase' }}>
-                                        Inventory ({nbtData.inventory.length} slots)
-                                    </div>
-                                    {nbtData.inventory.length === 0 ? (
-                                        <div style={{ fontSize: '12.5px', color: '#71717a' }}>Inventory is empty.</div>
-                                    ) : (
-                                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '7px' }}>
-                                            {nbtData.inventory.map((it) => (
-                                                <div key={`${it.slot}-${it.id}`} style={{ padding: '8px 10px', borderRadius: '8px', background: 'rgba(12,10,9,0.82)', border: '1px solid rgba(255,255,255,0.07)' }}>
-                                                    <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                                        {it.customName || prettifyItemId(it.id)}
-                                                    </div>
-                                                    <div style={{ fontSize: '11px', color: '#a1a1aa' }}>
-                                                        Slot {it.slot} • x{it.count}{it.enchantCount > 0 ? ` • ${it.enchantCount} ench` : ''}
-                                                    </div>
-                                                </div>
-                                            ))}
+                                    {allowModeration && (
+                                        <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
+                                            <button
+                                                type={'button'}
+                                                className={selectedPlayer.isOp ? 'hp-btn-primary' : 'hp-btn-dark'}
+                                                disabled={actionBusy}
+                                                onClick={() => updateList('ops', selectedPlayer.isOp ? 'remove' : 'add', selectedPlayer.name, undefined, selectedPlayer.uuid)}
+                                            >
+                                                <ShieldOutlineIcon size={13} />
+                                                {selectedPlayer.isOp ? 'De-OP' : 'Make OP'}
+                                            </button>
+                                            <button
+                                                type={'button'}
+                                                className={selectedPlayer.isWhitelisted ? 'hp-btn-primary' : 'hp-btn-dark'}
+                                                disabled={actionBusy}
+                                                onClick={() => updateList('whitelist', selectedPlayer.isWhitelisted ? 'remove' : 'add', selectedPlayer.name, undefined, selectedPlayer.uuid)}
+                                            >
+                                                {selectedPlayer.isWhitelisted ? 'Unwhitelist' : 'Whitelist'}
+                                            </button>
+                                            <button
+                                                type={'button'}
+                                                className={'hp-btn-danger'}
+                                                disabled={actionBusy}
+                                                onClick={() =>
+                                                    updateList(
+                                                        'banned-players',
+                                                        selectedPlayer.isBanned ? 'remove' : 'add',
+                                                        selectedPlayer.name,
+                                                        actionReason,
+                                                        selectedPlayer.uuid
+                                                    )
+                                                }
+                                            >
+                                                {selectedPlayer.isBanned ? 'Unban' : 'Ban'}
+                                            </button>
                                         </div>
                                     )}
                                 </div>
 
-                                {(nbtData.armor.length > 0 || nbtData.offhand) && (
-                                    <div>
-                                        <div style={{ fontSize: '12px', fontWeight: 700, color: '#a1a1aa', marginBottom: '7px', textTransform: 'uppercase' }}>
-                                            Armor &amp; Offhand
+                                {/* NBT Player Vitals & Statistics */}
+                                {allowInventoryView && (
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '10px' }}>
+                                        <div style={{ padding: '10px 12px', borderRadius: '10px', backgroundColor: 'rgba(12,10,9,0.78)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                                            <div style={{ fontSize: '11.5px', color: '#a1a1aa' }}>Health</div>
+                                            <div style={{ fontSize: '16px', fontWeight: 700, color: '#f87171', marginTop: '2px' }}>
+                                                {detailsLoading ? '...' : nbt ? `${nbt.health} / 20` : '—'}
+                                            </div>
                                         </div>
-                                        <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
-                                            {nbtData.armor.map((it) => (
-                                                <span key={it.slot} className={'hp-chip'}>
-                                                    {it.customName || prettifyItemId(it.id)}
-                                                </span>
+                                        <div style={{ padding: '10px 12px', borderRadius: '10px', backgroundColor: 'rgba(12,10,9,0.78)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                                            <div style={{ fontSize: '11.5px', color: '#a1a1aa' }}>Hunger / Food</div>
+                                            <div style={{ fontSize: '16px', fontWeight: 700, color: '#fbbf24', marginTop: '2px' }}>
+                                                {detailsLoading ? '...' : nbt ? `${nbt.foodLevel} / 20` : '—'}
+                                            </div>
+                                        </div>
+                                        <div style={{ padding: '10px 12px', borderRadius: '10px', backgroundColor: 'rgba(12,10,9,0.78)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                                            <div style={{ fontSize: '11.5px', color: '#a1a1aa' }}>XP Level</div>
+                                            <div style={{ fontSize: '16px', fontWeight: 700, color: '#4ade80', marginTop: '2px' }}>
+                                                {detailsLoading ? '...' : nbt ? `Lv ${nbt.xpLevel}` : '—'}
+                                            </div>
+                                        </div>
+                                        <div style={{ padding: '10px 12px', borderRadius: '10px', backgroundColor: 'rgba(12,10,9,0.78)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                                            <div style={{ fontSize: '11.5px', color: '#a1a1aa' }}>Position</div>
+                                            <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#fff', marginTop: '4px', fontFamily: 'monospace' }}>
+                                                {nbt ? `${Math.round(nbt.pos.x)}, ${Math.round(nbt.pos.y)}, ${Math.round(nbt.pos.z)}` : '—'}
+                                            </div>
+                                        </div>
+                                        {details?.stats && (
+                                            <div style={{ padding: '10px 12px', borderRadius: '10px', backgroundColor: 'rgba(12,10,9,0.78)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                                                <div style={{ fontSize: '11.5px', color: '#a1a1aa' }}>Playtime / Kills</div>
+                                                <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff', marginTop: '3px' }}>
+                                                    {details.stats.playMinutes}m &middot; {details.stats.mobKills} mobs &middot; {details.stats.deaths} deaths
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                {/* Online Actions: GameMode, Heal, Feed, Kick, Give Item, Teleport */}
+                                {allowModeration && (
+                                    <div style={{ display: 'grid', gap: '12px', padding: '14px', borderRadius: '11px', backgroundColor: 'rgba(12,10,9,0.72)', border: '1px solid rgba(255,255,255,0.07)' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                                            <span style={{ fontSize: '13px', fontWeight: 700, color: '#fff' }}>Live Controls</span>
+                                            <span style={{ fontSize: '11.5px', color: isRunning ? '#4ade80' : '#a1a1aa' }}>
+                                                {isRunning ? 'Server Online — executes immediately' : 'Start server to run live commands'}
+                                            </span>
+                                        </div>
+
+                                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                                            {(['survival', 'creative', 'adventure', 'spectator'] as const).map((gm) => (
+                                                <button
+                                                    key={gm}
+                                                    type={'button'}
+                                                    className={nbt && nbt.gameModeName.toLowerCase() === gm ? 'hp-btn-primary' : 'hp-btn-dark'}
+                                                    disabled={!isRunning || actionBusy}
+                                                    style={{ padding: '6px 11px', fontSize: '12px' }}
+                                                    onClick={() => runCommand(`gamemode ${gm} ${selectedPlayer.name}`, `Set ${selectedPlayer.name} to ${gm}.`)}
+                                                >
+                                                    {gm.toUpperCase()}
+                                                </button>
                                             ))}
-                                            {nbtData.offhand && (
-                                                <span className={'hp-chip'}>
-                                                    Offhand: {prettifyItemId(nbtData.offhand.id)} x{nbtData.offhand.count}
-                                                </span>
-                                            )}
+                                            <button
+                                                type={'button'}
+                                                className={'hp-btn-dark'}
+                                                disabled={!isRunning || actionBusy}
+                                                style={{ padding: '6px 11px', fontSize: '12px' }}
+                                                onClick={() => runCommand(`effect give ${selectedPlayer.name} minecraft:instant_health 2 10`, `Healed ${selectedPlayer.name}.`)}
+                                            >
+                                                Heal
+                                            </button>
+                                            <button
+                                                type={'button'}
+                                                className={'hp-btn-dark'}
+                                                disabled={!isRunning || actionBusy}
+                                                style={{ padding: '6px 11px', fontSize: '12px' }}
+                                                onClick={() => runCommand(`effect give ${selectedPlayer.name} minecraft:saturation 5 10`, `Fed ${selectedPlayer.name}.`)}
+                                            >
+                                                Feed
+                                            </button>
+                                            <button
+                                                type={'button'}
+                                                className={'hp-btn-dark'}
+                                                disabled={!isRunning || actionBusy}
+                                                style={{ padding: '6px 11px', fontSize: '12px', color: '#fca5a5' }}
+                                                onClick={() => runCommand(`clear ${selectedPlayer.name}`, `Cleared inventory for ${selectedPlayer.name}.`)}
+                                            >
+                                                Clear Inventory
+                                            </button>
+                                            <button
+                                                type={'button'}
+                                                className={'hp-btn-danger'}
+                                                disabled={!isRunning || actionBusy}
+                                                style={{ padding: '6px 11px', fontSize: '12px' }}
+                                                onClick={() => runCommand(`kill ${selectedPlayer.name}`, `Killed ${selectedPlayer.name}.`)}
+                                            >
+                                                Kill
+                                            </button>
+                                        </div>
+
+                                        {/* Give Item + Teleport + Kick */}
+                                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+                                            <div style={{ display: 'flex', gap: '6px' }}>
+                                                <input
+                                                    type={'text'}
+                                                    value={giveItem}
+                                                    onChange={(e) => setGiveItem(e.target.value)}
+                                                    placeholder={'minecraft:diamond'}
+                                                    style={{ height: '34px', padding: '0 10px', fontSize: '12.5px', flex: 1, minWidth: 0 }}
+                                                />
+                                                <input
+                                                    type={'number'}
+                                                    min={1}
+                                                    max={640}
+                                                    value={giveCount}
+                                                    onChange={(e) => setGiveCount(Math.max(1, Number(e.target.value) || 1))}
+                                                    style={{ height: '34px', padding: '0 8px', fontSize: '12.5px', width: '62px' }}
+                                                />
+                                                <button
+                                                    type={'button'}
+                                                    className={'hp-btn-primary'}
+                                                    disabled={!isRunning || actionBusy || !giveItem.trim()}
+                                                    onClick={() =>
+                                                        runCommand(
+                                                            `give ${selectedPlayer.name} ${giveItem.trim()} ${giveCount}`,
+                                                            `Gave ${giveCount}x ${giveItem.trim()} to ${selectedPlayer.name}.`
+                                                        )
+                                                    }
+                                                >
+                                                    Give
+                                                </button>
+                                            </div>
+
+                                            <div style={{ display: 'flex', gap: '6px' }}>
+                                                <input
+                                                    type={'text'}
+                                                    value={actionReason}
+                                                    onChange={(e) => setActionReason(e.target.value)}
+                                                    placeholder={'Kick / Ban reason...'}
+                                                    style={{ height: '34px', padding: '0 10px', fontSize: '12.5px', flex: 1, minWidth: 0 }}
+                                                />
+                                                <button
+                                                    type={'button'}
+                                                    className={'hp-btn-dark'}
+                                                    disabled={!isRunning || actionBusy}
+                                                    onClick={() =>
+                                                        runCommand(
+                                                            `kick ${selectedPlayer.name}${actionReason.trim() ? ' ' + actionReason.trim() : ''}`,
+                                                            `Kicked ${selectedPlayer.name}.`
+                                                        )
+                                                    }
+                                                >
+                                                    Kick
+                                                </button>
+                                            </div>
+
+                                            <div style={{ display: 'flex', gap: '6px' }}>
+                                                {(['x', 'y', 'z'] as const).map((axis) => (
+                                                    <input
+                                                        key={axis}
+                                                        type={'number'}
+                                                        value={tpCoords[axis]}
+                                                        onChange={(e) => setTpCoords((prev) => ({ ...prev, [axis]: e.target.value }))}
+                                                        placeholder={axis.toUpperCase()}
+                                                        style={{ height: '34px', padding: '0 8px', fontSize: '12.5px', width: '68px' }}
+                                                    />
+                                                ))}
+                                                <button
+                                                    type={'button'}
+                                                    className={'hp-btn-dark'}
+                                                    disabled={!isRunning || actionBusy}
+                                                    onClick={() =>
+                                                        runCommand(
+                                                            `tp ${selectedPlayer.name} ${tpCoords.x || 0} ${tpCoords.y || 80} ${tpCoords.z || 0}`,
+                                                            `Teleported ${selectedPlayer.name}.`
+                                                        )
+                                                    }
+                                                >
+                                                    TP
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
                                 )}
 
-                                {nbtData.enderItems.length > 0 && (
+                                {/* NBT Inventory Inspector */}
+                                {allowInventoryView && (
                                     <div>
-                                        <div style={{ fontSize: '12px', fontWeight: 700, color: '#a1a1aa', marginBottom: '7px', textTransform: 'uppercase' }}>
-                                            Ender Chest ({nbtData.enderItems.length})
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+                                            <span style={{ fontSize: '14px', fontWeight: 700, color: '#fff' }}>
+                                                Saved Inventory ({nbt?.inventory.length ?? 0} items) &amp; Ender Chest ({nbt?.enderChest.length ?? 0})
+                                            </span>
+                                            {selectedPlayer.uuid && (
+                                                <button
+                                                    type={'button'}
+                                                    className={'hp-btn-dark'}
+                                                    style={{ padding: '4px 10px', fontSize: '12px' }}
+                                                    disabled={detailsLoading}
+                                                    onClick={() => loadPlayerNbt(selectedPlayer.uuid)}
+                                                >
+                                                    Reload NBT
+                                                </button>
+                                            )}
                                         </div>
-                                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                                            {nbtData.enderItems.map((it) => (
-                                                <span key={`${it.slot}-${it.id}`} className={'hp-chip'}>
-                                                    {prettifyItemId(it.id)} x{it.count}
-                                                </span>
-                                            ))}
-                                        </div>
+
+                                        {detailsLoading ? (
+                                            <div style={{ padding: '18px', color: '#a1a1aa', fontSize: '13px' }}>Reading world playerdata (.dat)...</div>
+                                        ) : !nbt ? (
+                                            <div style={{ padding: '16px', borderRadius: '10px', backgroundColor: 'rgba(12,10,9,0.68)', color: '#a1a1aa', fontSize: '13px' }}>
+                                                {details?.nbtError || 'Player inventory appears after the player joins and world data saves.'}
+                                            </div>
+                                        ) : nbt.inventory.length === 0 ? (
+                                            <div style={{ padding: '16px', borderRadius: '10px', backgroundColor: 'rgba(12,10,9,0.68)', color: '#a1a1aa', fontSize: '13px' }}>
+                                                Inventory is currently empty.
+                                            </div>
+                                        ) : (
+                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: '8px' }}>
+                                                {nbt.inventory.map((it, idx) => (
+                                                    <div
+                                                        key={`${it.slot}-${it.id}-${idx}`}
+                                                        style={{
+                                                            padding: '9px 11px',
+                                                            borderRadius: '9px',
+                                                            backgroundColor: 'rgba(12,10,9,0.82)',
+                                                            border: '1px solid rgba(255,255,255,0.07)',
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'space-between',
+                                                            gap: '8px',
+                                                        }}
+                                                    >
+                                                        <div style={{ minWidth: 0 }}>
+                                                            <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                                {it.name || formatItemLabel(it.id)}
+                                                            </div>
+                                                            <div style={{ fontSize: '11px', color: '#a1a1aa' }}>
+                                                                Slot {it.slot === -106 ? 'Offhand' : it.slot >= 100 ? `Armor ${it.slot - 100}` : it.slot} &middot; x{it.count}
+                                                            </div>
+                                                        </div>
+                                                        {allowModeration && isRunning && (
+                                                            <button
+                                                                type={'button'}
+                                                                className={'hp-btn-dark'}
+                                                                style={{ padding: '4px 7px' }}
+                                                                title={`Remove ${it.fullId}`}
+                                                                onClick={() => runCommand(`clear ${selectedPlayer.name} ${it.fullId} ${it.count}`, `Removed ${it.count}x ${it.id} from ${selectedPlayer.name}.`)}
+                                                            >
+                                                                <TrashOutlineIcon size={12} />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                             </>

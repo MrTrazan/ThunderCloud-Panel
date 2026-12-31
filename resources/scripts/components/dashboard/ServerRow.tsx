@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import {
     CpuOutlineIcon,
     GlobeOutlineIcon,
@@ -13,7 +13,7 @@ import {
 import { Link } from 'react-router-dom';
 import { Server } from '@/api/server/getServer';
 import { ServerStats } from '@/api/server/getServerResourceUsage';
-import { getCachedServerStats, requestServerStats } from '@/lib/statsQueue';
+import { enqueueServerStats } from '@/lib/statsQueue';
 import http from '@/api/http';
 import { ip, mbToBytes } from '@/lib/formatters';
 import { DashboardViewMode, useHyperPrefs } from '@/lib/thundercloud';
@@ -44,48 +44,32 @@ function barClass(ratio: number): string {
     return 'hp-bar-fill';
 }
 
-const ServerRow = ({
+function ServerRowComponent({
     server,
     viewMode = 'grid',
     pinned = false,
     onTogglePin,
     onStatsLoaded,
     className,
-}: ServerRowProps) => {
+}: ServerRowProps) {
+    const cardRef = useRef<HTMLDivElement | null>(null);
     const interval = useRef<Timer | null>(null);
-    const activeCancel = useRef<(() => void) | null>(null);
-    const mounted = useRef(true);
     const [isSuspended, setIsSuspended] = useState(server.status === 'suspended');
-    const [stats, setStats] = useState<ServerStats | null>(() => getCachedServerStats(server.uuid));
+    const [stats, setStats] = useState<ServerStats | null>(null);
     const [powerBusy, setPowerBusy] = useState(false);
     const [flipped, setFlipped] = useState(false);
     const [prefs] = useHyperPrefs();
     const flipEnabled = prefs.addons.flipCards;
 
-    useEffect(() => {
-        mounted.current = true;
-        return () => {
-            mounted.current = false;
-            if (activeCancel.current) activeCancel.current();
-            if (interval.current) clearInterval(interval.current);
-        };
-    }, []);
-
-    const getStats = (opts?: { force?: boolean; priority?: boolean }) => {
-        if (activeCancel.current) activeCancel.current();
-        const req = requestServerStats(server.uuid, opts);
-        activeCancel.current = req.cancel;
-        return req.promise
+    const getStats = () =>
+        enqueueServerStats(server.uuid)
             .then((data) => {
-                if (!mounted.current) return;
                 setStats(data);
                 onStatsLoaded?.(server.uuid, data.status === 'running');
             })
             .catch(() => {
-                if (!mounted.current) return;
                 onStatsLoaded?.(server.uuid, false);
             });
-    };
 
     useEffect(() => {
         setIsSuspended(stats?.isSuspended || server.status === 'suspended');
@@ -96,21 +80,48 @@ const ServerRow = ({
             onStatsLoaded?.(server.uuid, false);
             return;
         }
-        getStats();
-        interval.current = setInterval(() => {
-            if (!document.hidden) {
-                getStats();
-            }
-        }, 30000);
+        let cancelled = false;
+        let started = false;
+
+        const startPolling = () => {
+            if (cancelled || started) return;
+            started = true;
+            getStats().then(() => {
+                if (!cancelled) {
+                    interval.current = setInterval(() => {
+                        if (!document.hidden) getStats();
+                    }, 30000);
+                }
+            });
+        };
+
+        const el = cardRef.current;
+        if (typeof IntersectionObserver !== 'undefined' && el) {
+            const io = new IntersectionObserver(
+                (entries) => {
+                    if (entries.some((e) => e.isIntersecting)) {
+                        io.disconnect();
+                        startPolling();
+                    }
+                },
+                { rootMargin: '220px' }
+            );
+            io.observe(el);
+            const fallbackTimer = setTimeout(startPolling, 650);
+            return () => {
+                cancelled = true;
+                clearTimeout(fallbackTimer);
+                io.disconnect();
+                if (interval.current) clearInterval(interval.current);
+            };
+        }
+
+        startPolling();
         return () => {
-            if (activeCancel.current) activeCancel.current();
+            cancelled = true;
             if (interval.current) clearInterval(interval.current);
         };
-    }, [server.uuid, isSuspended, server.isNodeUnderMaintenance]);
-
-    const status = stats?.status;
-    const isOnline = status === 'running';
-    const isOffline = !status || status === 'offline';
+    }, [isSuspended, server.isNodeUnderMaintenance, server.uuid]);
 
     const sendPower = (e: React.MouseEvent, signal: 'start' | 'stop' | 'restart' | 'kill') => {
         e.preventDefault();
@@ -120,8 +131,8 @@ const ServerRow = ({
         setPowerBusy(true);
         http.post(`/api/client/servers/${server.id}/power`, { signal: resolved })
             .then(() => {
-                setTimeout(() => getStats({ force: true, priority: true }), 350);
-                setTimeout(() => getStats({ force: true, priority: true }), 1800);
+                setTimeout(() => getStats(), 350);
+                setTimeout(() => getStats(), 1800);
             })
             .catch(() => undefined)
             .finally(() => {
@@ -146,6 +157,10 @@ const ServerRow = ({
     const diskVal = stats?.diskUsageInBytes ?? 0;
     const diskLimitBytes = server.limits.disk ? mbToBytes(server.limits.disk) : 0;
     const diskRatio = diskLimitBytes > 0 ? Math.min(1, Math.max(0, diskVal / diskLimitBytes)) : 0;
+
+    const status = stats?.status;
+    const isOnline = status === 'running';
+    const isOffline = !status || status === 'offline';
 
     const statusLabel = isSuspended
         ? 'SUSPENDED'
@@ -317,6 +332,7 @@ const ServerRow = ({
     if (viewMode === 'list') {
         return (
             <div
+                ref={cardRef}
                 className={`hp-card-accent hp-server-list ${className || ''}`}
                 style={{
                     padding: '14px 16px',
@@ -485,6 +501,8 @@ const ServerRow = ({
                             <img
                                 src={bannerUrl}
                                 alt={''}
+                                loading={'lazy'}
+                                decoding={'async'}
                                 style={{
                                     position: 'absolute',
                                     inset: 0,
@@ -573,6 +591,7 @@ const ServerRow = ({
     // 3) Default Vertical 3D Spinning Flip Card View (matches video 00:07.5 - 00:15.5 EXACTLY!)
     return (
         <div
+            ref={cardRef}
             className={`hp-flip-card ${!flipEnabled ? 'hp-flip-disabled' : ''} ${flipped ? 'is-flipped' : ''} ${className || ''}`}
             onClick={() => {
                 // Touch/mobile fallback: tap flips card cleanly when 3D flip is enabled
@@ -590,6 +609,8 @@ const ServerRow = ({
                             <img
                                 src={bannerUrl}
                                 alt={''}
+                                loading={'lazy'}
+                                decoding={'async'}
                                 style={{
                                     position: 'absolute',
                                     inset: 0,
@@ -735,6 +756,16 @@ const ServerRow = ({
             </div>
         </div>
     );
-};
+}
 
-export default React.memo(ServerRow);
+export default memo(
+    ServerRowComponent,
+    (a, b) =>
+        a.server.uuid === b.server.uuid &&
+        a.server.status === b.server.status &&
+        a.server.name === b.server.name &&
+        a.server.isNodeUnderMaintenance === b.server.isNodeUnderMaintenance &&
+        a.viewMode === b.viewMode &&
+        a.pinned === b.pinned &&
+        a.className === b.className
+);

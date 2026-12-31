@@ -9,7 +9,9 @@ import {
     SearchOutlineIcon,
     SettingsOutlineIcon,
     TrashOutlineIcon,
+    UsersOutlineIcon,
 } from '@/components/elements/HyperIcons';
+import PlayerManagerTab from '@/components/server/mcutils/PlayerManagerTab';
 import { ServerContext } from '@/state/server';
 import { getAddonConfig, useHyperPrefs } from '@/lib/thundercloud';
 import http, { httpErrorToHuman } from '@/api/http';
@@ -18,7 +20,6 @@ import saveFileContents from '@/api/server/files/saveFileContents';
 import loadDirectory, { FileObject } from '@/api/server/files/loadDirectory';
 import renameFiles from '@/api/server/files/renameFiles';
 import deleteFiles from '@/api/server/files/deleteFiles';
-import PlayerManagerTab from '@/components/server/mcutils/PlayerManagerTab';
 
 type TabId = 'players' | 'properties' | 'plugins' | 'mods' | 'versions' | 'url';
 
@@ -168,7 +169,7 @@ export default function McUtilsContainer() {
     ];
     const enabledTabs = tabs.filter((t) => t.enabled);
     const matchedRouteTab = enabledTabs.find((t) => t.id === routeTab)?.id;
-    const [activeTab, setActiveTab] = useState<TabId>(matchedRouteTab || enabledTabs[0]?.id || 'players');
+    const [activeTab, setActiveTab] = useState<TabId>(matchedRouteTab || enabledTabs[0]?.id || 'plugins');
     const [banner, setBanner] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
     useEffect(() => {
@@ -460,7 +461,7 @@ export default function McUtilsContainer() {
             <PageHeader
                 icon={<LayersIcon size={17} />}
                 title={'Minecraft Utilities'}
-                subtitle={'Player Manager, Properties Editor, Plugin & Mod Managers, Version Manager, and direct URL pull.'}
+                subtitle={'Properties Editor, Plugin & Mod Managers, Version Manager, and direct URL pull.'}
             />
             <ServerHeaderBar />
 
