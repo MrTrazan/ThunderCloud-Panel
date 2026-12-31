@@ -18,8 +18,9 @@ import saveFileContents from '@/api/server/files/saveFileContents';
 import loadDirectory, { FileObject } from '@/api/server/files/loadDirectory';
 import renameFiles from '@/api/server/files/renameFiles';
 import deleteFiles from '@/api/server/files/deleteFiles';
+import PlayerManagerTab from '@/components/server/mcutils/PlayerManagerTab';
 
-type TabId = 'properties' | 'plugins' | 'mods' | 'versions' | 'url';
+type TabId = 'players' | 'properties' | 'plugins' | 'mods' | 'versions' | 'url';
 
 interface PropEntry {
     key: string;
@@ -158,6 +159,7 @@ export default function McUtilsContainer() {
     const id = ServerContext.useStoreState((state) => state.server.data!.id);
 
     const tabs: { id: TabId; label: string; enabled: boolean }[] = [
+        { id: 'players', label: 'Player Manager', enabled: prefs.addons.playerManager },
         { id: 'plugins', label: 'Plugin Manager', enabled: prefs.addons.pluginManager },
         { id: 'mods', label: 'Mod Manager', enabled: prefs.addons.modManager },
         { id: 'versions', label: 'Version Manager', enabled: prefs.addons.versionManager },
@@ -166,7 +168,7 @@ export default function McUtilsContainer() {
     ];
     const enabledTabs = tabs.filter((t) => t.enabled);
     const matchedRouteTab = enabledTabs.find((t) => t.id === routeTab)?.id;
-    const [activeTab, setActiveTab] = useState<TabId>(matchedRouteTab || enabledTabs[0]?.id || 'plugins');
+    const [activeTab, setActiveTab] = useState<TabId>(matchedRouteTab || enabledTabs[0]?.id || 'players');
     const [banner, setBanner] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
     useEffect(() => {
@@ -458,7 +460,7 @@ export default function McUtilsContainer() {
             <PageHeader
                 icon={<LayersIcon size={17} />}
                 title={'Minecraft Utilities'}
-                subtitle={'Properties Editor, Plugin & Mod Managers, Version Manager, and direct URL pull.'}
+                subtitle={'Player Manager, Properties Editor, Plugin & Mod Managers, Version Manager, and direct URL pull.'}
             />
             <ServerHeaderBar />
 
@@ -496,6 +498,9 @@ export default function McUtilsContainer() {
                     {banner.text}
                 </div>
             )}
+
+            {/* PLAYER MANAGER */}
+            {activeTab === 'players' && <PlayerManagerTab onBanner={setBanner} />}
 
             {/* PROPERTIES EDITOR */}
             {activeTab === 'properties' && (

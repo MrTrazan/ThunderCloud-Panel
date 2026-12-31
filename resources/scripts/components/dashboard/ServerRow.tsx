@@ -12,7 +12,8 @@ import {
 } from '@/components/elements/HyperIcons';
 import { Link } from 'react-router-dom';
 import { Server } from '@/api/server/getServer';
-import getServerResourceUsage, { ServerStats } from '@/api/server/getServerResourceUsage';
+import { ServerStats } from '@/api/server/getServerResourceUsage';
+import { getCachedServerStats, requestServerStats } from '@/lib/statsQueue';
 import http from '@/api/http';
 import { ip, mbToBytes } from '@/lib/formatters';
 import { DashboardViewMode, useHyperPrefs } from '@/lib/thundercloud';
@@ -43,7 +44,7 @@ function barClass(ratio: number): string {
     return 'hp-bar-fill';
 }
 
-export default ({
+const ServerRow = ({
     server,
     viewMode = 'grid',
     pinned = false,
@@ -52,22 +53,39 @@ export default ({
     className,
 }: ServerRowProps) => {
     const interval = useRef<Timer | null>(null);
+    const activeCancel = useRef<(() => void) | null>(null);
+    const mounted = useRef(true);
     const [isSuspended, setIsSuspended] = useState(server.status === 'suspended');
-    const [stats, setStats] = useState<ServerStats | null>(null);
+    const [stats, setStats] = useState<ServerStats | null>(() => getCachedServerStats(server.uuid));
     const [powerBusy, setPowerBusy] = useState(false);
     const [flipped, setFlipped] = useState(false);
     const [prefs] = useHyperPrefs();
     const flipEnabled = prefs.addons.flipCards;
 
-    const getStats = () =>
-        getServerResourceUsage(server.uuid)
+    useEffect(() => {
+        mounted.current = true;
+        return () => {
+            mounted.current = false;
+            if (activeCancel.current) activeCancel.current();
+            if (interval.current) clearInterval(interval.current);
+        };
+    }, []);
+
+    const getStats = (opts?: { force?: boolean; priority?: boolean }) => {
+        if (activeCancel.current) activeCancel.current();
+        const req = requestServerStats(server.uuid, opts);
+        activeCancel.current = req.cancel;
+        return req.promise
             .then((data) => {
+                if (!mounted.current) return;
                 setStats(data);
                 onStatsLoaded?.(server.uuid, data.status === 'running');
             })
             .catch(() => {
+                if (!mounted.current) return;
                 onStatsLoaded?.(server.uuid, false);
             });
+    };
 
     useEffect(() => {
         setIsSuspended(stats?.isSuspended || server.status === 'suspended');
@@ -78,22 +96,32 @@ export default ({
             onStatsLoaded?.(server.uuid, false);
             return;
         }
-        getStats().then(() => {
-            interval.current = setInterval(() => getStats(), 30000);
-        });
+        getStats();
+        interval.current = setInterval(() => {
+            if (!document.hidden) {
+                getStats();
+            }
+        }, 30000);
         return () => {
+            if (activeCancel.current) activeCancel.current();
             if (interval.current) clearInterval(interval.current);
         };
-    }, [isSuspended, server.isNodeUnderMaintenance]);
+    }, [server.uuid, isSuspended, server.isNodeUnderMaintenance]);
+
+    const status = stats?.status;
+    const isOnline = status === 'running';
+    const isOffline = !status || status === 'offline';
 
     const sendPower = (e: React.MouseEvent, signal: 'start' | 'stop' | 'restart' | 'kill') => {
         e.preventDefault();
         e.stopPropagation();
         if (powerBusy || isSuspended || server.isNodeUnderMaintenance) return;
+        const resolved = signal === 'restart' && isOffline ? 'start' : signal;
         setPowerBusy(true);
-        http.post(`/api/client/servers/${server.id}/power`, { signal })
+        http.post(`/api/client/servers/${server.id}/power`, { signal: resolved })
             .then(() => {
-                setTimeout(() => getStats(), 900);
+                setTimeout(() => getStats({ force: true, priority: true }), 350);
+                setTimeout(() => getStats({ force: true, priority: true }), 1800);
             })
             .catch(() => undefined)
             .finally(() => {
@@ -118,10 +146,6 @@ export default ({
     const diskVal = stats?.diskUsageInBytes ?? 0;
     const diskLimitBytes = server.limits.disk ? mbToBytes(server.limits.disk) : 0;
     const diskRatio = diskLimitBytes > 0 ? Math.min(1, Math.max(0, diskVal / diskLimitBytes)) : 0;
-
-    const status = stats?.status;
-    const isOnline = status === 'running';
-    const isOffline = !status || status === 'offline';
 
     const statusLabel = isSuspended
         ? 'SUSPENDED'
@@ -221,7 +245,7 @@ export default ({
                     type={'button'}
                     className={'hp-btn-white'}
                     style={{ padding: '6px 10px', fontSize: '11.5px', borderRadius: '6px', gap: '5px' }}
-                    disabled={powerBusy || isSuspended || server.isNodeUnderMaintenance}
+                    disabled={powerBusy || status === 'stopping' || isSuspended || server.isNodeUnderMaintenance}
                     onClick={(e) => sendPower(e, 'restart')}
                 >
                     <RotateCwOutlineIcon size={11} />
@@ -712,3 +736,5 @@ export default ({
         </div>
     );
 };
+
+export default React.memo(ServerRow);

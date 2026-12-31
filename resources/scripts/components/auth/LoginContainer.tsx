@@ -71,8 +71,8 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
             {({ isSubmitting, setSubmitting, submitForm }) => (
                 <LoginFormContainer
                     icon={<LogInOutlineIcon size={17} />}
-                    title={'Login'}
-                    subtitle={'Sign in to your account'}
+                    title={prefs.authTitle || 'Login'}
+                    subtitle={prefs.authSubtitle || 'Sign in to your account'}
                     className={'w-full'}
                 >
                     <div>

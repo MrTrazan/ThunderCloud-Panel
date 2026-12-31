@@ -11,6 +11,7 @@ interface PowerButtonProps {
 
 export default ({ className }: PowerButtonProps) => {
     const [open, setOpen] = useState(false);
+    const [busyAction, setBusyAction] = useState<string | null>(null);
     const status = ServerContext.useStoreState((state) => state.status.value);
     const instance = ServerContext.useStoreState((state) => state.socket.instance);
 
@@ -24,9 +25,17 @@ export default ({ className }: PowerButtonProps) => {
             return setOpen(true);
         }
 
-        if (instance) {
+        if (instance && !busyAction) {
             setOpen(false);
-            instance.send('set state', action === 'kill-confirmed' ? 'kill' : action);
+            const resolved =
+                action === 'kill-confirmed'
+                    ? 'kill'
+                    : action === 'restart' && status === 'offline'
+                    ? 'start'
+                    : action;
+            setBusyAction(resolved);
+            instance.send('set state', resolved);
+            setTimeout(() => setBusyAction(null), 900);
         }
     };
 
@@ -34,6 +43,7 @@ export default ({ className }: PowerButtonProps) => {
         if (status === 'offline') {
             setOpen(false);
         }
+        setBusyAction(null);
     }, [status]);
 
     return (
@@ -80,7 +90,7 @@ export default ({ className }: PowerButtonProps) => {
                     type={'button'}
                     className={'hp-btn-white'}
                     style={{ minWidth: '116px', padding: '10px 20px', fontSize: '13.5px', letterSpacing: '0.04em', borderRadius: '6px' }}
-                    disabled={!status}
+                    disabled={!status || status === 'stopping' || Boolean(busyAction)}
                     onClick={onButtonClick.bind(this, 'restart')}
                 >
                     <RotateCwOutlineIcon size={14} />

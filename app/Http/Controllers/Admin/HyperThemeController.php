@@ -57,6 +57,7 @@ class HyperThemeController extends Controller
             $next = HyperThemeDefaults::defaults();
             $next['addons'] = $current['addons'];
             $next['noticeEnabled'] = $current['noticeEnabled'];
+            $next['noticeDismissible'] = $current['noticeDismissible'];
             $next['noticeTitle'] = $current['noticeTitle'];
             $next['noticeBody'] = $current['noticeBody'];
             $next['noticeType'] = $current['noticeType'];

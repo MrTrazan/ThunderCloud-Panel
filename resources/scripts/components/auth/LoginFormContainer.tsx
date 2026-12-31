@@ -23,6 +23,10 @@ export default forwardRef<HTMLFormElement, Props>(({ title, subtitle, icon, ...p
 
     const billingHref = prefs.billingUrl?.trim() || '#';
     const discordHref = prefs.discordUrl?.trim() || 'https://discord.gg/';
+    const alignJustify =
+        prefs.authAlign === 'left' ? 'flex-start' : prefs.authAlign === 'right' ? 'flex-end' : 'center';
+    const showDiscord = prefs.authShowDiscord !== false;
+    const showBilling = prefs.authShowBilling !== false;
 
     return (
         <div
@@ -40,44 +44,46 @@ export default forwardRef<HTMLFormElement, Props>(({ title, subtitle, icon, ...p
                 <HyperBrand displayName={displayName} />
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    {/* Borderless outline Billing Icon matching showcase video */}
-                    <a
-                        href={billingHref}
-                        target={billingHref.startsWith('http') ? '_blank' : undefined}
-                        rel={billingHref.startsWith('http') ? 'noopener noreferrer' : undefined}
-                        className={'hp-auth-link-icon'}
-                        title={'Billing'}
-                        aria-label={'Billing'}
-                        onClick={(e) => {
-                            if (billingHref === '#') e.preventDefault();
-                        }}
-                    >
-                        <CreditCardIcon size={16} strokeWidth={1.6} />
-                    </a>
+                    {showBilling && (
+                        <a
+                            href={billingHref}
+                            target={billingHref.startsWith('http') ? '_blank' : undefined}
+                            rel={billingHref.startsWith('http') ? 'noopener noreferrer' : undefined}
+                            className={'hp-auth-link-icon'}
+                            title={'Billing'}
+                            aria-label={'Billing'}
+                            onClick={(e) => {
+                                if (billingHref === '#') e.preventDefault();
+                            }}
+                        >
+                            <CreditCardIcon size={16} strokeWidth={1.6} />
+                        </a>
+                    )}
 
-                    {/* Primary Discord Button */}
-                    <a
-                        href={discordHref}
-                        target={'_blank'}
-                        rel={'noopener noreferrer'}
-                        className={'hp-btn-primary'}
-                        style={{ padding: '6.5px 15px', fontSize: '13px', gap: '7px', borderRadius: '6px' }}
-                    >
-                        <DiscordIcon style={{ fontSize: '14px' }} />
-                        <span>Discord</span>
-                    </a>
+                    {showDiscord && (
+                        <a
+                            href={discordHref}
+                            target={'_blank'}
+                            rel={'noopener noreferrer'}
+                            className={'hp-btn-primary'}
+                            style={{ padding: '6.5px 15px', fontSize: '13px', gap: '7px', borderRadius: '6px' }}
+                        >
+                            <DiscordIcon style={{ fontSize: '14px' }} />
+                            <span>Discord</span>
+                        </a>
+                    )}
                 </div>
             </header>
 
-            {/* Centered Auth Card over live Aurora + Stars + Dotted Globe */}
+            {/* Centered/Aligned Auth Card over live Aurora + Stars + Dotted Globe */}
             <main
                 style={{
                     flex: 1,
                     display: 'flex',
                     flexDirection: 'column',
-                    alignItems: 'center',
+                    alignItems: alignJustify,
                     justifyContent: 'center',
-                    padding: '28px 16px',
+                    padding: '28px clamp(16px, 5vw, 72px)',
                 }}
             >
                 <div style={{ width: '100%', maxWidth: '416px' }}>

@@ -27,9 +27,10 @@ class HyperAddonCatalog
                 'id' => 'player-manager',
                 'name' => 'Player Manager',
                 'category' => 'minecraft',
-                'description' => 'Inventory, health and game mode, edited from the panel.',
+                'description' => 'Live players, quick commands, whitelist, OP, bans, and NBT inventory/health viewer.',
                 'icon' => 'fa-users',
-                'status' => 'companion',
+                'status' => 'live',
+                'configKey' => 'playerManager',
                 'badge' => 'FLAGSHIP ADDON',
                 'eggs' => 'MC',
                 'default' => true,
@@ -732,6 +733,30 @@ class HyperAddonCatalog
         ];
 
         $specific = [
+            'player-manager' => [
+                [
+                    'key' => 'worldFolder',
+                    'label' => 'Default World Folder',
+                    'type' => 'text',
+                    'default' => 'world',
+                    'placeholder' => 'world',
+                    'help' => 'Fallback folder for /playerdata/*.dat if server.properties has no level-name.',
+                ],
+                [
+                    'key' => 'showAvatars',
+                    'label' => 'Show Minecraft Skin Avatars',
+                    'type' => 'toggle',
+                    'default' => true,
+                    'help' => 'Loads player head avatars from mc-heads.net with automatic initial fallback.',
+                ],
+                [
+                    'key' => 'allowCommands',
+                    'label' => 'Allow Live Console Player Commands',
+                    'type' => 'toggle',
+                    'default' => true,
+                    'help' => 'Enables kick, ban, gamemode, heal, feed, give, OP, and TP actions when running.',
+                ],
+            ],
             'console-filters' => [
                 [
                     'key' => 'defaultFilters',

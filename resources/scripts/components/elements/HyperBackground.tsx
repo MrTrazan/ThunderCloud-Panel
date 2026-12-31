@@ -187,8 +187,10 @@ export default function HyperBackground() {
     const effectAnimating = prefs.showEffect && prefs.animateEffect && !(isMobile && prefs.stopEffectOnMobile);
     const starsAnimating = prefs.showStars && prefs.animateStars && !(isMobile && prefs.stopStarsOnMobile);
     const globeAnimating = prefs.showGlobe && prefs.animateGlobe && !(isMobile && prefs.stopGlobeOnMobile);
-    const customBgSrc = prefs.customBgUrl.trim();
-    const hasCustomBg = prefs.showCustomBg && Boolean(customBgSrc);
+    const isAuthRoute =
+        typeof window !== 'undefined' && window.location.pathname.startsWith('/auth');
+    const customBgSrc = ((isAuthRoute && prefs.loginBgUrl?.trim()) || prefs.customBgUrl || '').trim();
+    const hasCustomBg = (isAuthRoute && Boolean(prefs.loginBgUrl?.trim())) || (prefs.showCustomBg && Boolean(customBgSrc));
     const customBgOpacity = Math.max(0, Math.min(100, prefs.customBgOpacity ?? 65)) / 100;
     const customBgBlur = Math.max(0, Math.min(24, prefs.customBgBlur ?? 0));
     const customBgStyle: React.CSSProperties = {

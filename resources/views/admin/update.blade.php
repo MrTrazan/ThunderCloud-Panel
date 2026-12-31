@@ -1,14 +1,14 @@
 @extends('layouts.admin')
 
 @section('title')
-    PANEL-UPDATE
+    Panel-Update
 @endsection
 
 @section('content-header')
-    <h1 style="font-size:26px;font-weight:700;">PANEL-UPDATE</h1>
+    <h1 style="font-size:26px;font-weight:700;">Panel-Update</h1>
     <ol class="breadcrumb" style="font-size:13px;">
         <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li class="active">PANEL-UPDATE</li>
+        <li class="active">Panel-Update</li>
     </ol>
 @endsection
 

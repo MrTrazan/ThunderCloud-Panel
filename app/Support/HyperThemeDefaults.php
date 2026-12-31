@@ -30,10 +30,31 @@ class HyperThemeDefaults
             'logoMode' => 'text',
             'logoUrl' => '',
             'logoLightUrl' => '',
+            'faviconUrl' => '',
             'copyrightText' => '',
             'fontFamily' => 'Poppins',
             'enforceTheme' => false,
+            'borderRadius' => 12,
+            'surfaceOpacity' => 92,
+            'consoleFontSize' => 14,
+            'dashboardView' => 'grid',
+            'navbarLayout' => 'sidebar',
+            'defaultSidebarCollapsed' => false,
+            'customCss' => '',
+            'loginBgUrl' => '',
+            'authAlign' => 'center',
+            'authTitle' => 'Login',
+            'authSubtitle' => 'Sign in to your account',
+            'authShowDiscord' => true,
+            'authShowBilling' => true,
+            'mailAccentColor' => '#f43f5e',
+            'mailFooterText' => '',
+            'seoTitle' => '',
+            'seoDescription' => '',
+            'seoOgImage' => '',
+            'defaultPrivacyBlur' => 6,
             'noticeEnabled' => false,
+            'noticeDismissible' => false,
             'noticeTitle' => '',
             'noticeBody' => '',
             'noticeType' => 'info',
@@ -73,6 +94,7 @@ class HyperThemeDefaults
                 'flipCards' => true,
                 'serverSorter' => true,
                 'mcUtilsEnabled' => true,
+                'playerManager' => true,
                 'propertiesEditor' => true,
                 'pluginManager' => true,
                 'modManager' => true,
@@ -157,7 +179,51 @@ class HyperThemeDefaults
 
         $out['logoUrl'] = self::sanitizeMediaUrl($input['logoUrl'] ?? $out['logoUrl']);
         $out['logoLightUrl'] = self::sanitizeMediaUrl($input['logoLightUrl'] ?? $out['logoLightUrl']);
+        $out['faviconUrl'] = self::sanitizeMediaUrl($input['faviconUrl'] ?? $out['faviconUrl']);
         $out['customBgUrl'] = self::sanitizeMediaUrl($input['customBgUrl'] ?? $out['customBgUrl']);
+        $out['loginBgUrl'] = self::sanitizeMediaUrl($input['loginBgUrl'] ?? $out['loginBgUrl']);
+        $out['seoOgImage'] = self::sanitizeMediaUrl($input['seoOgImage'] ?? $out['seoOgImage']);
+
+        if (isset($input['authAlign']) && in_array($input['authAlign'], ['left', 'center', 'right'], true)) {
+            $out['authAlign'] = $input['authAlign'];
+        }
+        if (isset($input['dashboardView']) && in_array($input['dashboardView'], ['grid', 'wide', 'list'], true)) {
+            $out['dashboardView'] = $input['dashboardView'];
+        }
+        if (isset($input['navbarLayout']) && in_array($input['navbarLayout'], ['sidebar', 'topbar'], true)) {
+            $out['navbarLayout'] = $input['navbarLayout'];
+        }
+        foreach ([
+            'authTitle' => 60,
+            'authSubtitle' => 120,
+            'mailFooterText' => 180,
+            'seoTitle' => 90,
+            'seoDescription' => 240,
+        ] as $strKey => $maxLen) {
+            if (array_key_exists($strKey, $input) && is_string($input[$strKey])) {
+                $out[$strKey] = mb_substr(trim($input[$strKey]), 0, $maxLen);
+            }
+        }
+        if (isset($input['mailAccentColor']) && is_string($input['mailAccentColor']) && preg_match('/^#[0-9a-fA-F]{6}$/', trim($input['mailAccentColor'])) === 1) {
+            $out['mailAccentColor'] = strtolower(trim($input['mailAccentColor']));
+        }
+        if (array_key_exists('customCss', $input) && is_string($input['customCss'])) {
+            $safeCss = preg_replace('/<\s*\/?\s*style\b[^>]*>/i', '', $input['customCss']) ?? '';
+            $safeCss = preg_replace('/<\s*\/?\s*script\b[^>]*>/i', '', $safeCss) ?? '';
+            $out['customCss'] = mb_substr($safeCss, 0, 8000);
+        }
+        if (array_key_exists('borderRadius', $input) && is_numeric($input['borderRadius'])) {
+            $out['borderRadius'] = max(4, min(20, (int) $input['borderRadius']));
+        }
+        if (array_key_exists('surfaceOpacity', $input) && is_numeric($input['surfaceOpacity'])) {
+            $out['surfaceOpacity'] = max(55, min(100, (int) $input['surfaceOpacity']));
+        }
+        if (array_key_exists('consoleFontSize', $input) && is_numeric($input['consoleFontSize'])) {
+            $out['consoleFontSize'] = max(11, min(20, (int) $input['consoleFontSize']));
+        }
+        if (array_key_exists('defaultPrivacyBlur', $input) && is_numeric($input['defaultPrivacyBlur'])) {
+            $out['defaultPrivacyBlur'] = max(3, min(16, (int) $input['defaultPrivacyBlur']));
+        }
 
         if (isset($input['customBgType']) && in_array($input['customBgType'], ['image', 'video'], true)) {
             $out['customBgType'] = $input['customBgType'];
@@ -186,6 +252,10 @@ class HyperThemeDefaults
         foreach ([
             'enforceTheme',
             'noticeEnabled',
+            'noticeDismissible',
+            'authShowDiscord',
+            'authShowBilling',
+            'defaultSidebarCollapsed',
             'showEffect', 'animateEffect', 'stopEffectOnMobile',
             'showStars', 'animateStars', 'stopStarsOnMobile',
             'showGlobe', 'animateGlobe', 'stopGlobeOnMobile',
@@ -239,6 +309,7 @@ class HyperThemeDefaults
                 'flipCards',
                 'serverSorter',
                 'mcUtilsEnabled',
+                'playerManager',
                 'propertiesEditor',
                 'pluginManager',
                 'modManager',

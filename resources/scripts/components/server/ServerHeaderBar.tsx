@@ -85,10 +85,18 @@ export default function ServerHeaderBar() {
     const isOnline = status === 'running';
     const isOffline = !status || status === 'offline';
 
+    const [powerBusy, setPowerBusy] = useState(false);
+
+    useEffect(() => {
+        setPowerBusy(false);
+    }, [status]);
+
     const sendState = (action: 'start' | 'stop' | 'restart' | 'kill') => {
-        if (instance) {
-            instance.send('set state', action);
-        }
+        if (!instance || powerBusy) return;
+        const resolved = action === 'restart' && isOffline ? 'start' : action;
+        setPowerBusy(true);
+        instance.send('set state', resolved);
+        setTimeout(() => setPowerBusy(false), 900);
     };
 
     return (
@@ -278,7 +286,7 @@ export default function ServerHeaderBar() {
                                 type={'button'}
                                 className={'hp-btn-white'}
                                 style={{ padding: '5px 12px', fontSize: '12px', borderRadius: '6px' }}
-                                disabled={!status}
+                                disabled={!status || status === 'stopping' || powerBusy}
                                 onClick={() => sendState('restart')}
                             >
                                 <RotateCwOutlineIcon size={11} />

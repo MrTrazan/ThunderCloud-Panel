@@ -64,6 +64,7 @@
     --tc-accent-border-soft: var(--hp-primary-border-soft);
 
     --hp-font: 'Poppins', 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+    --hp-radius: 12px;
 }
 
 /* Base typography & background */
@@ -652,16 +653,16 @@ pre,
    ========================================================================== */
 .hp-card,
 .tc-card {
-    background-color: rgba(20, 19, 19, 0.92);
+    background-color: var(--hp-surface);
     border: 1px solid var(--hp-border);
-    border-radius: 12px;
+    border-radius: var(--hp-radius, 12px);
 }
 
 .hp-card-accent,
 .tc-card-accent {
-    background-color: rgba(20, 19, 19, 0.93);
+    background-color: var(--hp-surface);
     border: 1px solid rgba(var(--hp-primary-rgb), 0.62);
-    border-radius: 10px;
+    border-radius: var(--hp-radius, 10px);
 }
 
 .tc-alert {

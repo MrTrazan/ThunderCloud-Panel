@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html data-theme="rose" data-privacy="false" data-sidebar="expanded" data-effect="true">
     <head>
-        <title>{{ config('app.name', 'ThunderCloud') }} I Dashboard</title>
+        @php($hpSeo = $siteConfiguration['hyperPrefs'] ?? [])
+        <title>{{ !empty($hpSeo['seoTitle']) ? $hpSeo['seoTitle'] : (config('app.name', 'ThunderCloud') . ' I Dashboard') }}</title>
 
         @section('meta')
             <meta charset="utf-8">
@@ -9,12 +10,27 @@
             <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
             <meta name="csrf-token" content="{{ csrf_token() }}">
             <meta name="robots" content="noindex">
-            <link rel="apple-touch-icon" sizes="180x180" href="/favicons/apple-touch-icon.png">
-            <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png">
-            <link rel="icon" type="image/png" sizes="16x16" href="/favicons/favicon-16x16.png">
+            @if(!empty($hpSeo['seoDescription']))
+                <meta name="description" content="{{ $hpSeo['seoDescription'] }}">
+                <meta property="og:description" content="{{ $hpSeo['seoDescription'] }}">
+            @endif
+            @if(!empty($hpSeo['seoTitle']))
+                <meta property="og:title" content="{{ $hpSeo['seoTitle'] }}">
+            @endif
+            @if(!empty($hpSeo['seoOgImage']))
+                <meta property="og:image" content="{{ $hpSeo['seoOgImage'] }}">
+            @endif
+            @if(!empty($hpSeo['faviconUrl']))
+                <link rel="icon" href="{{ $hpSeo['faviconUrl'] }}">
+                <link rel="shortcut icon" href="{{ $hpSeo['faviconUrl'] }}">
+            @else
+                <link rel="apple-touch-icon" sizes="180x180" href="/favicons/apple-touch-icon.png">
+                <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png">
+                <link rel="icon" type="image/png" sizes="16x16" href="/favicons/favicon-16x16.png">
+                <link rel="shortcut icon" href="/favicons/favicon.ico">
+            @endif
             <link rel="manifest" href="/favicons/manifest.json">
-            <link rel="shortcut icon" href="/favicons/favicon.ico">
-            <meta name="theme-color" content="#0c0a09">
+            <meta name="theme-color" content="{{ $hpSeo['colors']['background'] ?? '#0c0a09' }}">
             <link rel="preconnect" href="https://fonts.googleapis.com">
             <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
             <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -88,6 +104,10 @@
         @show
 
         @yield('assets')
+
+        @if(!empty($hpSeo['customCss']))
+            <style id="hp-custom-css">{!! preg_replace('/<\s*\/?\s*(style|script)\b[^>]*>/i', '', $hpSeo['customCss']) !!}</style>
+        @endif
 
         @include('layouts.scripts')
     </head>
