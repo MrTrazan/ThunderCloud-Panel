@@ -2,12 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Redirect, Link } from 'react-router-dom';
 import { EyeOffOutlineIcon, EyeOutlineIcon, UserPlusOutlineIcon } from '@/components/elements/HyperIcons';
-import { useHyperPrefs } from '@/lib/thundercloud';
+import { getAddonConfig, useHyperPrefs } from '@/lib/thundercloud';
 import { useStoreState } from 'easy-peasy';
 import { ErrorMessage, Field as FormikField, Formik, FormikHelpers } from 'formik';
 import { object, ref as yupRef, string } from 'yup';
 import Reaptcha from 'reaptcha';
 import LoginFormContainer from '@/components/auth/LoginFormContainer';
+import TurnstileWidget from '@/components/auth/TurnstileWidget';
 import register from '@/api/auth/register';
 import useFlash from '@/plugins/useFlash';
 
@@ -38,12 +39,20 @@ const inputStyle: React.CSSProperties = {
 export default () => {
     const recaptchaRef = useRef<Reaptcha>(null);
     const [token, setToken] = useState('');
+    const [turnstileToken, setTurnstileToken] = useState('');
+    const [turnstileReset, setTurnstileReset] = useState(0);
     const [showPass, setShowPass] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
 
-    const { clearFlashes, clearAndAddHttpError } = useFlash();
+    const { addFlash, clearFlashes, clearAndAddHttpError } = useFlash();
     const { enabled: recaptchaEnabled, siteKey } = useStoreState((state) => state.settings.data!.recaptcha);
     const [prefs] = useHyperPrefs();
+    const turnstileCfg = getAddonConfig<{ siteKey?: string; theme?: 'dark' | 'light' | 'auto' }>(
+        prefs,
+        'cloudflare-turnstile'
+    );
+    const turnstileSiteKey = (turnstileCfg.siteKey || prefs.addons.turnstileSiteKey || '').trim();
+    const turnstileActive = Boolean(prefs.addons.turnstileEnabled && turnstileSiteKey);
 
     useEffect(() => {
         clearFlashes();
@@ -56,6 +65,12 @@ export default () => {
     const onSubmit = (values: Values, { setSubmitting }: FormikHelpers<Values>) => {
         clearFlashes();
 
+        if (turnstileActive && !turnstileToken) {
+            setSubmitting(false);
+            addFlash({ type: 'error', message: 'Please complete the Cloudflare Turnstile verification.' });
+            return;
+        }
+
         if (recaptchaEnabled && !token) {
             recaptchaRef.current!.execute().catch((error) => {
                 console.error(error);
@@ -65,7 +80,7 @@ export default () => {
             return;
         }
 
-        register({ ...values, recaptchaData: token })
+        register({ ...values, recaptchaData: token, turnstileToken })
             .then((response) => {
                 // @ts-expect-error valid browser navigation
                 window.location = response.intended || '/';
@@ -73,6 +88,8 @@ export default () => {
             .catch((error) => {
                 console.error(error);
                 setToken('');
+                setTurnstileToken('');
+                setTurnstileReset((k) => k + 1);
                 if (recaptchaRef.current) recaptchaRef.current.reset();
                 setSubmitting(false);
                 clearAndAddHttpError({ error });
@@ -300,6 +317,16 @@ export default () => {
                             />,
                             document.body
                         )}
+
+                    {turnstileActive && (
+                        <TurnstileWidget
+                            siteKey={turnstileSiteKey}
+                            theme={turnstileCfg.theme || (prefs.colorMode === 'light' ? 'light' : 'dark')}
+                            resetKey={turnstileReset}
+                            onVerify={(t) => setTurnstileToken(t)}
+                            onExpire={() => setTurnstileToken('')}
+                        />
+                    )}
 
                     <div style={{ marginTop: '18px' }}>
                         <button

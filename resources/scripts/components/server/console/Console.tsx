@@ -83,7 +83,7 @@ export default () => {
     const maxLogLines = Math.max(100, Math.min(2000, Number(pasteCfg.maxLines) || 600));
     const maxHistoryCount = Math.max(5, Math.min(200, Number(historyCfg.maxHistory) || 32));
     const showFilterBar = prefs.addons.consoleFilters && filterCfg.showBar !== false;
-    const textReplacerEnabled = prefs.addons.catalog?.['console-text-replacer'] !== false;
+    const textReplacerEnabled = Boolean(prefs.addons.catalog?.['console-text-replacer']);
     const showReplacerInput = textReplacerEnabled && replacerCfg.allowUserRules !== false;
 
     const [noiseFilter, setNoiseFilter] = useState('');
@@ -270,8 +270,8 @@ export default () => {
                         justifyContent: 'space-between',
                         gap: '10px',
                         padding: '8px 12px',
-                        backgroundColor: 'rgba(12, 10, 9, 0.92)',
-                        borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
+                        backgroundColor: 'var(--tc-bg-nested, rgba(12, 10, 9, 0.92))',
+                        borderBottom: '1px solid var(--hp-border, rgba(255, 255, 255, 0.06))',
                         flexWrap: 'wrap',
                     }}
                 >

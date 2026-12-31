@@ -14,6 +14,7 @@ import styled from 'styled-components/macro';
 import tw from 'twin.macro';
 import Input from '@/components/elements/Input';
 import { ip } from '@/lib/formatters';
+import { getAddonConfig, useHyperPrefs } from '@/lib/thundercloud';
 
 type Props = RequiredModalProps;
 
@@ -22,10 +23,14 @@ interface Values {
 }
 
 const ServerResult = styled(Link)`
-    ${tw`flex items-center bg-neutral-900 p-4 rounded border-l-4 border-neutral-900 no-underline transition-all duration-150`};
+    ${tw`flex items-center p-4 rounded no-underline transition-all duration-150`};
+    background-color: var(--tc-bg-nested, rgba(24, 24, 27, 0.9));
+    border: 1px solid var(--hp-border, rgba(255, 255, 255, 0.09));
+    border-left: 4px solid var(--hp-border, rgba(255, 255, 255, 0.14));
+    color: var(--hp-text-primary, #ffffff);
 
     &:hover {
-        ${tw`shadow border-cyan-500`};
+        border-color: var(--hp-primary);
     }
 
     &:not(:last-of-type) {
@@ -47,6 +52,11 @@ const SearchWatcher = () => {
 
 export default ({ ...props }: Props) => {
     const ref = useRef<HTMLInputElement>(null);
+    const [prefs] = useHyperPrefs();
+    const searchCfg = getAddonConfig<{ placeholder?: string }>(prefs, 'server-search');
+    const searchHint =
+        (typeof searchCfg.placeholder === 'string' && searchCfg.placeholder.trim()) ||
+        'Enter a server name, uuid, or allocation to begin searching.';
     const isAdmin = useStoreState((state) => state.user.data!.rootAdmin);
     const [servers, setServers] = useState<Server[]>([]);
     const { clearAndAddHttpError, clearFlashes } = useStoreActions(
@@ -74,7 +84,7 @@ export default ({ ...props }: Props) => {
     }, [props.visible]);
 
     // Formik does not support an innerRef on custom components.
-    const InputWithRef = (props: any) => <Input autoFocus {...props} ref={ref} />;
+    const InputWithRef = (props: any) => <Input autoFocus placeholder={searchHint} {...props} ref={ref} />;
 
     return (
         <Formik
@@ -87,11 +97,7 @@ export default ({ ...props }: Props) => {
             {({ isSubmitting }) => (
                 <Modal {...props}>
                     <Form>
-                        <FormikFieldWrapper
-                            name={'term'}
-                            label={'Search term'}
-                            description={'Enter a server name, uuid, or allocation to begin searching.'}
-                        >
+                        <FormikFieldWrapper name={'term'} label={'Search term'} description={searchHint}>
                             <SearchWatcher />
                             <InputSpinner visible={isSubmitting}>
                                 <Field as={InputWithRef} name={'term'} />

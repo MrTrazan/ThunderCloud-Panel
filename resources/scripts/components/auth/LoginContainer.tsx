@@ -9,7 +9,8 @@ import { ErrorMessage, Field as FormikField, Formik, FormikHelpers } from 'formi
 import { object, string } from 'yup';
 import Reaptcha from 'reaptcha';
 import useFlash from '@/plugins/useFlash';
-import { useHyperPrefs } from '@/lib/thundercloud';
+import { getAddonConfig, useHyperPrefs } from '@/lib/thundercloud';
+import TurnstileWidget from '@/components/auth/TurnstileWidget';
 
 interface Values {
     username: string;
@@ -19,11 +20,19 @@ interface Values {
 const LoginContainer = ({ history }: RouteComponentProps) => {
     const ref = useRef<Reaptcha>(null);
     const [token, setToken] = useState('');
+    const [turnstileToken, setTurnstileToken] = useState('');
+    const [turnstileReset, setTurnstileReset] = useState(0);
     const [showPassword, setShowPassword] = useState(false);
 
-    const { clearFlashes, clearAndAddHttpError } = useFlash();
+    const { addFlash, clearFlashes, clearAndAddHttpError } = useFlash();
     const { enabled: recaptchaEnabled, siteKey } = useStoreState((state) => state.settings.data!.recaptcha);
     const [prefs] = useHyperPrefs();
+    const turnstileCfg = getAddonConfig<{ siteKey?: string; theme?: 'dark' | 'light' | 'auto' }>(
+        prefs,
+        'cloudflare-turnstile'
+    );
+    const turnstileSiteKey = (turnstileCfg.siteKey || prefs.addons.turnstileSiteKey || '').trim();
+    const turnstileActive = Boolean(prefs.addons.turnstileEnabled && turnstileSiteKey);
 
     useEffect(() => {
         clearFlashes();
@@ -31,6 +40,12 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
 
     const onSubmit = (values: Values, { setSubmitting }: FormikHelpers<Values>) => {
         clearFlashes();
+
+        if (turnstileActive && !turnstileToken) {
+            setSubmitting(false);
+            addFlash({ type: 'error', message: 'Please complete the Cloudflare Turnstile verification.' });
+            return;
+        }
 
         if (recaptchaEnabled && !token) {
             ref.current!.execute().catch((error) => {
@@ -41,7 +56,7 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
             return;
         }
 
-        login({ ...values, recaptchaData: token })
+        login({ ...values, recaptchaData: token, turnstileToken })
             .then((response) => {
                 if (response.complete) {
                     // @ts-expect-error this is valid
@@ -53,6 +68,8 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
             .catch((error) => {
                 console.error(error);
                 setToken('');
+                setTurnstileToken('');
+                setTurnstileReset((k) => k + 1);
                 if (ref.current) ref.current.reset();
                 setSubmitting(false);
                 clearAndAddHttpError({ error });
@@ -184,6 +201,16 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
                             />,
                             document.body
                         )}
+
+                    {turnstileActive && (
+                        <TurnstileWidget
+                            siteKey={turnstileSiteKey}
+                            theme={turnstileCfg.theme || (prefs.colorMode === 'light' ? 'light' : 'dark')}
+                            resetKey={turnstileReset}
+                            onVerify={(t) => setTurnstileToken(t)}
+                            onExpire={() => setTurnstileToken('')}
+                        />
+                    )}
 
                     <div style={{ marginTop: '20px' }}>
                         <button

@@ -11,6 +11,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Contracts\Hashing\Hasher;
 use Pterodactyl\Support\HyperThemeDefaults;
+use Pterodactyl\Support\TurnstileVerifier;
 use Pterodactyl\Notifications\AccountCreated;
 use Pterodactyl\Contracts\Repository\UserRepositoryInterface;
 use Pterodactyl\Contracts\Repository\SettingsRepositoryInterface;
@@ -50,6 +51,13 @@ class RegisterController extends AbstractLoginController
             return new JsonResponse([
                 'errors' => [['code' => 'Forbidden', 'status' => '403', 'detail' => 'Account registration is currently disabled by an administrator.']],
             ], 403);
+        }
+
+        $turnstileError = TurnstileVerifier::verify($request->input('cf-turnstile-response'), $request, $this->settings);
+        if ($turnstileError !== null) {
+            return new JsonResponse([
+                'errors' => [['code' => 'TurnstileError', 'status' => '422', 'detail' => $turnstileError]],
+            ], 422);
         }
         $validated = $request->validate([
             'name_first' => ['required', 'string', 'max:191'],

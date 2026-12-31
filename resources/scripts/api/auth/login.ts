@@ -10,9 +10,10 @@ export interface LoginData {
     username: string;
     password: string;
     recaptchaData?: string | null;
+    turnstileToken?: string | null;
 }
 
-export default ({ username, password, recaptchaData }: LoginData): Promise<LoginResponse> => {
+export default ({ username, password, recaptchaData, turnstileToken }: LoginData): Promise<LoginResponse> => {
     return new Promise((resolve, reject) => {
         http.get('/sanctum/csrf-cookie')
             .then(() =>
@@ -20,6 +21,7 @@ export default ({ username, password, recaptchaData }: LoginData): Promise<Login
                     user: username,
                     password,
                     'g-recaptcha-response': recaptchaData,
+                    'cf-turnstile-response': turnstileToken,
                 })
             )
             .then((response) => {

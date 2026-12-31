@@ -12,11 +12,20 @@
             @if(!empty($siteConfiguration['hyperPrefs']['seoDescription']))
                 <meta name="description" content="{{ $siteConfiguration['hyperPrefs']['seoDescription'] }}">
             @endif
-            <link rel="apple-touch-icon" sizes="180x180" href="/favicons/apple-touch-icon.png">
-            <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png">
-            <link rel="icon" type="image/png" sizes="16x16" href="/favicons/favicon-16x16.png">
+            @php
+                $faviconCfg = $siteConfiguration['hyperPrefs']['addons']['configs']['favicon-manager'] ?? [];
+                $faviconEnabled = ($siteConfiguration['hyperPrefs']['addons']['catalog']['favicon-manager'] ?? true) !== false;
+                $customFav = is_string($faviconCfg['faviconUrl'] ?? null) ? trim($faviconCfg['faviconUrl']) : '';
+                $customApple = is_string($faviconCfg['appleTouchIconUrl'] ?? null) ? trim($faviconCfg['appleTouchIconUrl']) : '';
+                $safeHref = fn (string $u): string => ($u !== '' && (preg_match('/^https?:\/\//i', $u) || (str_starts_with($u, '/') && !str_starts_with($u, '//')))) ? $u : '';
+                $favHref = $faviconEnabled ? $safeHref($customFav) : '';
+                $appleHref = $faviconEnabled ? $safeHref($customApple) : '';
+            @endphp
+            <link rel="apple-touch-icon" sizes="180x180" href="{{ $appleHref !== '' ? $appleHref : '/favicons/apple-touch-icon.png' }}">
+            <link rel="icon" type="image/png" sizes="32x32" href="{{ $favHref !== '' ? $favHref : '/favicons/favicon-32x32.png' }}">
+            <link rel="icon" type="image/png" sizes="16x16" href="{{ $favHref !== '' ? $favHref : '/favicons/favicon-16x16.png' }}">
             <link rel="manifest" href="/favicons/manifest.json">
-            <link rel="shortcut icon" href="/favicons/favicon.ico">
+            <link rel="shortcut icon" href="{{ $favHref !== '' ? $favHref : '/favicons/favicon.ico' }}">
             <meta name="theme-color" content="#0c0a09">
             <link rel="preconnect" href="https://fonts.googleapis.com">
             <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

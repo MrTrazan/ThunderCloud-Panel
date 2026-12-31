@@ -8,6 +8,7 @@ export interface RegisterData {
     password: string;
     passwordConfirmation: string;
     recaptchaData?: string | null;
+    turnstileToken?: string | null;
 }
 
 export interface RegisterResponse {
@@ -29,6 +30,7 @@ export default (data: RegisterData): Promise<RegisterResponse> => {
                     password: data.password,
                     password_confirmation: data.passwordConfirmation,
                     'g-recaptcha-response': data.recaptchaData,
+                    'cf-turnstile-response': data.turnstileToken,
                     /* eslint-enable camelcase */
                 })
             )

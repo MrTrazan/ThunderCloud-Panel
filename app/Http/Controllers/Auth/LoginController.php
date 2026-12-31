@@ -9,7 +9,9 @@ use Pterodactyl\Models\User;
 use Illuminate\Http\JsonResponse;
 use Pterodactyl\Facades\Activity;
 use Illuminate\Contracts\View\View;
+use Pterodactyl\Support\TurnstileVerifier;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Pterodactyl\Contracts\Repository\SettingsRepositoryInterface;
 
 class LoginController extends AbstractLoginController
 {
@@ -34,6 +36,17 @@ class LoginController extends AbstractLoginController
         if ($this->hasTooManyLoginAttempts($request)) {
             $this->fireLockoutEvent($request);
             $this->sendLockoutResponse($request);
+        }
+
+        $turnstileError = TurnstileVerifier::verify(
+            $request->input('cf-turnstile-response'),
+            $request,
+            app(SettingsRepositoryInterface::class)
+        );
+        if ($turnstileError !== null) {
+            return new JsonResponse([
+                'errors' => [['code' => 'TurnstileError', 'status' => '422', 'detail' => $turnstileError]],
+            ], 422);
         }
 
         try {

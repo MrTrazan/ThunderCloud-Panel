@@ -264,6 +264,11 @@
         color: var(--hp-primary);
         border: 1px solid rgba(var(--hp-primary-rgb), 0.38);
     }
+    .hp-kind-setup {
+        background: rgba(245, 158, 11, 0.14);
+        color: #fbbf24;
+        border: 1px solid rgba(245, 158, 11, 0.36);
+    }
     .hp-cfg-backdrop {
         display: none;
         position: fixed;
@@ -435,14 +440,11 @@
             <button type="button" class="hp-switch" data-addon="allowUserRegistration"><span class="hp-switch-thumb"></span></button>
         </div>
         <div class="hp-am-cfg-row">
-            <div><div style="font-size:13.5px;font-weight:600;color:#fff;">Allow Username / Email Edits</div><div style="font-size:12px;color:#a1a1aa;">Controls account profile editing</div></div>
-            <div style="display:flex;gap:8px;">
-                <button type="button" class="hp-switch" title="Username" data-addon="allowUsernameChange"><span class="hp-switch-thumb"></span></button>
-                <button type="button" class="hp-switch" title="Email" data-addon="allowEmailChange"><span class="hp-switch-thumb"></span></button>
-            </div>
+            <div><div style="font-size:13.5px;font-weight:600;color:#fff;">Allow Email Edits</div><div style="font-size:12px;color:#a1a1aa;">Controls account email editing in Account Settings</div></div>
+            <button type="button" class="hp-switch" title="Allow Email Edits" data-addon="allowEmailChange"><span class="hp-switch-thumb"></span></button>
         </div>
         <div class="hp-am-cfg-row" style="display:grid;gap:6px;">
-            <div style="font-size:13px;font-weight:600;color:#fff;">Turnstile Site Key <span style="font-size:11px;color:#a1a1aa;font-weight:400;">(placeholder)</span></div>
+            <div style="font-size:13px;font-weight:600;color:#fff;">Turnstile Site Key <span style="font-size:11px;color:#fbbf24;font-weight:500;">(set Secret Key in Configure below)</span></div>
             <input type="text" id="hp-turnstile-key" class="form-control" placeholder="0x4AAAAAAA..." style="font-family:monospace;font-size:12.5px;">
         </div>
     </div>
@@ -495,8 +497,9 @@
     </div>
 
     <div style="padding:13px 20px;font-size:12.5px;color:#a1a1aa;background:rgba(8,8,9,0.5);">
-        <strong style="color:#4ade80;">LIVE</strong> addons take effect immediately inside ThunderCloud and its <strong>Mc Utils</strong> server tab.
-        <strong style="color:#d4d4d8;">COMPANION</strong> entries save their enabled toggle here until their external API keys, game bridge plugins, or companion backend daemons are connected.
+        <strong style="color:#4ade80;">LIVE</strong> addons work directly inside ThunderCloud.
+        <strong style="color:#fbbf24;">NEEDS SETUP</strong> means you must open <strong>Configure</strong> to add your own API keys, OAuth tokens, domain, or server URLs.
+        <strong style="color:#d4d4d8;">COMPANION</strong> entries store toggles and config for external game plugins/daemons.
     </div>
 </div>
 
@@ -545,6 +548,9 @@
         'admin.theme': @json(route('admin.theme')),
         'admin.overloads': @json(route('admin.overloads')),
         'admin.settings': @json(route('admin.settings')),
+        'admin.settings.mail': @json(route('admin.settings.mail')),
+        'admin.databases': @json(route('admin.databases')),
+        'admin.nodes': @json(route('admin.nodes')),
         'admin.servers': @json(route('admin.servers'))
     };
     PREFS.addons = PREFS.addons || {};
@@ -577,6 +583,19 @@
         return !!item.default;
     }
 
+    function hasRequiredOwnerSetup(item) {
+        if (!item.ownerSetup) return true;
+        var cfg = (PREFS.addons.configs && PREFS.addons.configs[item.id]) || {};
+        var req = Array.isArray(item.requiredKeys) ? item.requiredKeys : [];
+        if (!req.length) return Object.keys(cfg).length > 0;
+        return req.every(function (k) {
+            var v = (item.id === 'cloudflare-turnstile' && k === 'siteKey')
+                ? (cfg[k] || PREFS.addons.turnstileSiteKey)
+                : cfg[k];
+            return v !== undefined && v !== null && String(v).trim() !== '';
+        });
+    }
+
     function setState(item, val) {
         PREFS.addons.catalog[item.id] = !!val;
         if (item.configKey) {
@@ -586,7 +605,11 @@
             PREFS.noticeEnabled = !!val;
         }
         renderAll();
-        save({ prefs: PREFS }, item.name + (val ? ' enabled!' : ' disabled!'));
+        var msg = item.name + (val ? ' enabled!' : ' disabled!');
+        if (val && item.ownerSetup && !hasRequiredOwnerSetup(item)) {
+            msg = item.name + ' enabled — open Configure to enter required owner keys/settings.';
+        }
+        save({ prefs: PREFS }, msg);
     }
 
     function renderTabs() {
@@ -611,7 +634,8 @@
 
         var filtered = CATALOG.filter(function (it) {
             if (activeCategory === 'live' && it.status !== 'live') return false;
-            if (activeCategory !== 'all' && activeCategory !== 'live' && it.category !== activeCategory) return false;
+            if (activeCategory === 'owner_setup' && !it.ownerSetup) return false;
+            if (activeCategory !== 'all' && activeCategory !== 'live' && activeCategory !== 'owner_setup' && it.category !== activeCategory) return false;
             if (!q) return true;
             return (it.name + ' ' + it.description + ' ' + it.eggs + ' ' + it.category).toLowerCase().indexOf(q) !== -1;
         });
@@ -632,7 +656,13 @@
                 ? '<span class="hp-kind-pill hp-kind-live">LIVE</span>'
                 : '<span class="hp-kind-pill hp-kind-companion">COMPANION</span>';
             var hasCfg = PREFS.addons.configs && PREFS.addons.configs[item.id] && Object.keys(PREFS.addons.configs[item.id]).length > 0;
-            var configuredHtml = hasCfg ? '<span class="hp-kind-pill hp-kind-configured">CONFIGURED</span>' : '';
+            var ownerDone = hasRequiredOwnerSetup(item);
+            var setupHtml = '';
+            if (item.ownerSetup && !ownerDone) {
+                setupHtml = '<span class="hp-kind-pill hp-kind-setup">NEEDS SETUP</span>';
+            } else if (hasCfg || (item.ownerSetup && ownerDone)) {
+                setupHtml = '<span class="hp-kind-pill hp-kind-configured">CONFIGURED</span>';
+            }
             var routeHref = (item.route && ROUTES[item.route])
                 ? ROUTES[item.route] + (item.routeTab ? ('?tab=' + encodeURIComponent(item.routeTab)) : '')
                 : '';
@@ -644,7 +674,7 @@
                 '<td><div style="display:flex;align-items:center;gap:12px;">' +
                     '<span class="hp-addon-icon"><i class="fa ' + esc(item.icon) + '"></i></span>' +
                     '<div><div style="font-size:14.5px;font-weight:700;color:#fff;line-height:1.25;">' + esc(item.name) + '</div>' +
-                    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:5px;">' + badgeHtml + kindHtml + configuredHtml + cfgControl + '</div></div>' +
+                    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:5px;">' + badgeHtml + kindHtml + setupHtml + cfgControl + '</div></div>' +
                 '</div></td>' +
                 '<td style="font-size:13.5px;color:#d4d4d8;line-height:1.45;">' + esc(item.description) + '</td>' +
                 '<td style="text-align:center;"><button type="button" class="hp-state-btn" data-on="' + (on ? 'true' : 'false') + '">' + (on ? 'ENABLED' : 'DISABLED') + '</button></td>' +
@@ -734,12 +764,16 @@
         // Description & Status Note
         var desc = document.createElement('div');
         desc.style.cssText = 'font-size:13.5px;color:#d4d4d8;line-height:1.5;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);';
+        var setupBanner = '';
+        if (item.ownerSetup && !hasRequiredOwnerSetup(item)) {
+            setupBanner = '<div style="margin-top:7px;font-size:12px;color:#fbbf24;">Owner setup required: fill in your credentials/settings below and click Save Configuration.</div>';
+        }
         desc.innerHTML = esc(item.description) +
             '<div style="margin-top:7px;font-size:12px;color:' + (item.status === 'live' ? '#4ade80' : '#a1a1aa') + ';">' +
             (item.status === 'live'
                 ? 'Live built-in addon — saved settings apply directly to the client panel.'
                 : 'Saved securely in the database. Secret tokens/API keys are never sent to client browsers.') +
-            '</div>';
+            '</div>' + setupBanner;
         body.appendChild(desc);
 
         // Enable / Disable Toggle
@@ -773,7 +807,7 @@
             body.appendChild(noticeWrap);
         }
 
-        // Shortcut link for Account Registration
+        // Shortcut links for Account Registration, Email Editor & Database Import/Export
         if (item.id === 'account-registration' && ROUTES['admin.settings']) {
             var regLink = document.createElement('a');
             regLink.href = ROUTES['admin.settings'];
@@ -781,6 +815,22 @@
             regLink.style.cssText = 'font-size:13px;padding:8px 14px;width:fit-content;';
             regLink.innerHTML = '<i class="fa fa-wrench"></i> Open Panel Settings &rarr;';
             body.appendChild(regLink);
+        }
+        if (item.id === 'email-editor' && ROUTES['admin.settings.mail']) {
+            var mailLink = document.createElement('a');
+            mailLink.href = ROUTES['admin.settings.mail'];
+            mailLink.className = 'btn btn-default';
+            mailLink.style.cssText = 'font-size:13px;padding:8px 14px;width:fit-content;';
+            mailLink.innerHTML = '<i class="fa fa-envelope-o"></i> Open Panel SMTP / Mail Settings &rarr;';
+            body.appendChild(mailLink);
+        }
+        if (item.id === 'database-import-export' && ROUTES['admin.databases']) {
+            var dbLink = document.createElement('a');
+            dbLink.href = ROUTES['admin.databases'];
+            dbLink.className = 'btn btn-default';
+            dbLink.style.cssText = 'font-size:13px;padding:8px 14px;width:fit-content;';
+            dbLink.innerHTML = '<i class="fa fa-database"></i> Manage Database Hosts &rarr;';
+            body.appendChild(dbLink);
         }
 
         // Dynamic schema fields
@@ -862,7 +912,9 @@
                 }
                 inp.value = val == null ? '' : String(val);
                 inp.oninput = function (e) {
-                    activeDrawerDraft[field.key] = field.type === 'number' ? Number(e.target.value) : e.target.value;
+                    activeDrawerDraft[field.key] = field.type === 'number'
+                        ? (e.target.value === '' ? '' : Number(e.target.value))
+                        : e.target.value;
                 };
                 wrap.appendChild(inp);
             }
@@ -898,7 +950,16 @@
     document.getElementById('hp-cfg-reset').onclick = function () {
         if (!activeDrawerItem) return;
         PREFS.addons.configs[activeDrawerItem.id] = null;
-        if (activeDrawerItem.id === 'cloudflare-turnstile') PREFS.addons.turnstileSiteKey = '';
+        if (activeDrawerItem.id === 'cloudflare-turnstile') {
+            PREFS.addons.turnstileSiteKey = '';
+            PREFS.addons.turnstileEnabled = false;
+            PREFS.addons.catalog['cloudflare-turnstile'] = false;
+        }
+        if (activeDrawerItem.id === 'dashboard-notices') {
+            PREFS.noticeType = 'info';
+            PREFS.noticeTitle = '';
+            PREFS.noticeBody = '';
+        }
         var item = activeDrawerItem;
         save({ prefs: PREFS }, 'Reset configuration for ' + item.name + '.', function () {
             openConfigDrawer(item);
